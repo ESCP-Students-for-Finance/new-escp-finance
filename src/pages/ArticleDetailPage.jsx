@@ -22,6 +22,367 @@ import { articles as siteArticles } from '../data/siteData';
 
 // Article content mapping
 const articleContents = {
+  'anthropic-ipo-2026': (
+    <>
+      <SectionHeading>
+        Anthropic Takes the AI Boom to Nasdaq
+      </SectionHeading>
+
+      <BodyParagraph>
+        On 18 November 2026, Anthropic priced its initial public offering at $83 per Class A share, above the preliminary range of $70 to $78, and began trading on the Nasdaq Global Select Market the next day under the symbol ANT. The initial deal offered 980 million shares, representing approximately $81.3 billion of gross proceeds before expenses. The transaction became even larger when the underwriters exercised their full 147 million share over-allotment option. Considering the two, Anthropic later reported that 1.127 billion Class A shares had been sold at $83, generating approximately $93.5 billion of gross IPO proceeds, of which about $91.6 billion went to the company.
+      </BodyParagraph>
+
+      <BodyParagraph>
+        In parallel, it sold 313.3 million Class N shares in a private placement to AMD, Broadcom, Google, Micron, Microsoft, NVIDIA and TSMC Partners for approximately $26 billion. Including that private placement, the combined financing reached roughly $119.5 billion before fees.
+      </BodyParagraph>
+
+      <BodyParagraph>
+        These figures need to be separated carefully. The public offering itself raised the record amount; the private placement was a separate financing and does not represent money raised from public shareholders. Even so, the scale is exceptional. Anthropic overtook SpaceX's approximately $75 billion June IPO as the largest public offering on record, while its share price briefly implied a fully diluted valuation above $2 trillion during the first session.
+      </BodyParagraph>
+
+      <BodyParagraph>
+        This transaction has finally turned an intensely private debate about artificial intelligence, compute spending and future profits into a daily market price. In fact, investors now have to decide whether Anthropic's extraordinary growth justifies the risks that come with operating at the frontier of AI development.
+      </BodyParagraph>
+
+      <figure className="mb-8">
+        <img
+          src="/anthropic-figure-1.svg"
+          alt="Stacked bar of Anthropic's IPO financing: $81.3bn initial offering, $12.2bn over-allotment and $26.0bn private placement, $119.5bn in total"
+          className="w-full rounded-2xl shadow-lg border border-white/10"
+          loading="lazy"
+        />
+        <figcaption className="text-xs text-gray-500 mt-2">Figure 1: Anthropic IPO financing. Source: Anthropic IPO pricing and closing announcements. Figures are rounded gross proceeds; the private placement was separate from the public IPO.</figcaption>
+      </figure>
+
+      <SectionHeading>
+        The Valuation Debate Begins Before the First Earnings Report
+      </SectionHeading>
+
+      <BodyParagraph>
+        The strongest disagreement among analysts is about how much of that growth should already be reflected in the price. Morningstar's senior equity analyst Malik Ahmed Khan assigned the company a fair value of $92 per share, or approximately $1.7 trillion of equity value, and described the stock as having a Narrow Economic Moat but Very High Uncertainty. The model assumes a five-year revenue compound annual growth rate of 47% and values the company at about 13 times estimated 2027 sales. Morningstar's scenario range shows the sensitivity: its bull case is $188 per share, while its bear case is $25 if enterprise adoption is slower, scaling laws weaken or compute capacity arrives late.
+      </BodyParagraph>
+
+      <BodyParagraph>
+        Several brokerages began coverage with Buy ratings and targets between $105 and $155, while Seaport Research issued a Hold. These are forecasts built on assumptions that have not been tested through a full public-company cycle.
+      </BodyParagraph>
+
+      <BodyParagraph>
+        Anthropic's filing shows why the uncertainty is so high. Revenue reached $16.3 billion in the first six months of 2026, compared with $1.2 billion in the same period of 2025, while its operating loss narrowed to $693 million and adjusted operating income reached $1.6 billion. Compute and infrastructure expenses were $8.9 billion in the period, and the company disclosed approximately $900.9 billion of aggregate compute commitments, with about $451.6 billion expected before the end of 2030.
+      </BodyParagraph>
+
+      <TableCard
+        title="Table 1. Valuation view"
+        caption="Source: Morningstar's Anthropic IPO analysis and initial post-listing analyst coverage. Price targets are estimates, not guarantees."
+        className="mb-8"
+        header={["Measure", "Value", "Interpretation"]}
+        rows={[
+          ["IPO price", "$83", "Final public offering price"],
+          ["Morningstar fair value", "$92", "Base case; Narrow Economic Moat"],
+          ["Morningstar bull case", "$188", "Fast adoption and share gains"],
+          ["Morningstar bear case", "$25", "Slower adoption or weaker scaling"],
+          ["Brokerage targets", "$105-$155", "Several initial Buy ratings"],
+          ["Morningstar growth assumption", "47% CAGR", "Five-year revenue growth, 2027-2031"],
+          ["Morningstar uncertainty", "Very High", "Outcome depends on adoption and compute"],
+        ]}
+      />
+
+      <SectionHeading>
+        What Anthropic Sells and Why Its Structure Matters
+      </SectionHeading>
+
+      <BodyParagraph>
+        Anthropic is an artificial intelligence company founded in 2021 by Dario Amodei, Daniela Amodei and other former OpenAI researchers. Its main commercial product is the Claude family of large language models, accessed through subscriptions, application programming interfaces and enterprise products. Claude supports coding, research, customer support and document analysis, while Anthropic develops safety and interpretability research intended to make frontier models more reliable and controllable.
+      </BodyParagraph>
+
+      <BodyParagraph>
+        The company is incorporated as a Delaware public benefit corporation. That status requires it to balance shareholder interests with a stated public benefit purpose, that is the responsible development and maintenance of advanced AI for the long-term benefit of humanity. Its Long-Term Benefit Trust adds an unusual governance feature for a software issuer.
+      </BodyParagraph>
+
+      <BodyParagraph>
+        Economically, Anthropic remains exposed to the pressures of high-growth technology. Its revenue is consumption-based and subscription-based, so sales can expand quickly when customers use more powerful models but remain vulnerable to usage patterns and competition. The S-1 reported that customers generating at least $100,000 of annualized revenue grew from more than 600 in June 2025 to more than 6,000 in June 2026, showing that enterprise adoption is central to the business.
+      </BodyParagraph>
+
+      <BodyParagraph>
+        The company is also dependent on cloud providers, chip designers and data-center operators. The strategic investors in the private placement are therefore part of the infrastructure that makes Anthropic's products possible. This combination of software revenue, research capability and enormous infrastructure commitments makes Anthropic different from a normal software IPO and turns it into a test of the AI business model.
+      </BodyParagraph>
+
+      <TableCard
+        title="Table 2. Selected operating indicators"
+        caption="Source: Anthropic SEC filing. Revenue, expenses and operating results cover the six months ended June 30; commitments are disclosed as of September 30, 2026."
+        className="mb-8"
+        header={["Metric", "Earlier period", "Latest period", "Change or note"]}
+        rows={[
+          ["Revenue", "$1.2bn H1 2025", "$16.3bn H1 2026", "+1,300%"],
+          ["Compute and infrastructure expense", "$2.334bn H1 2025", "$8.945bn H1 2026", "+283%"],
+          ["Customers above $100,000 TTM revenue", ">600 Jun 2025", ">6,000 Jun 2026", "More than 10x"],
+          ["Operating result", "$2.1bn loss H1 2025", "$693m loss H1 2026", "Loss narrowed"],
+          ["Adjusted operating result", "$1.8bn loss H1 2025", "$1.6bn income H1 2026", "Turned positive"],
+          ["Aggregate compute commitments", "Not comparable", "$900.9bn at Sep 2026", "$451.6bn expected before 2030"],
+        ]}
+      />
+
+      <SectionHeading>
+        A Strong Debut Meets a Weak Nasdaq
+      </SectionHeading>
+
+      <BodyParagraph>
+        Anthropic's first session was impressive but unstable. The stock opened at $111.50, 34% above the $83 offer price, rose as high as roughly $115 and closed at $97.17, a gain of 17.1%. The intraday rally briefly pushed the company's market value above $2 trillion before investors sold into the excitement.
+      </BodyParagraph>
+
+      <BodyParagraph>
+        The broader market delivered a less encouraging message. On 19 November, the S&amp;P 500 lost 2.02% and the Nasdaq Composite fell 550.68 points, or 2.25%, to 23,879.20. The Philadelphia Semiconductor Index fell 2.4%, while Nvidia, Micron, Broadcom and other AI-infrastructure stocks also declined.
+      </BodyParagraph>
+
+      <BodyParagraph>
+        Anthropic then lost most of its opening premium on its second day as a listed company. On 20 November, it closed at $88.91, down 8.5% and only 7.1% above the IPO price after trading as low as $83.05. The Nasdaq fell another 5.3% on Friday and erased its gains for the year; the Wall Street Journal and the Guardian reported that roughly $4 trillion of market value had been wiped from technology and AI-linked stocks during the week.
+      </BodyParagraph>
+
+      <BodyParagraph>
+        It would be too simple to say that Anthropic caused the selloff. The IPO took place inside a wider repricing driven by questions about data-center spending, the return on AI investment, interest rates and market concentration. The contrast is nevertheless important: a record-breaking IPO did not restore confidence in the Nasdaq.
+      </BodyParagraph>
+
+      <figure className="mb-8">
+        <img
+          src="/anthropic-figure-2.svg"
+          alt="Bar chart of Anthropic's first- and second-day share moves against the Nasdaq on 19 and 20 November"
+          className="w-full rounded-2xl shadow-lg border border-white/10"
+          loading="lazy"
+        />
+        <figcaption className="text-xs text-gray-500 mt-2">Figure 2: Anthropic's debut against the Nasdaq selloff. Source: Reuters, Fortune and market reports cited in the article. Percentage changes are measured against the IPO price or the relevant market close.</figcaption>
+      </figure>
+
+      <SectionHeading>
+        OpenAI and the Next Test for AI Listings
+      </SectionHeading>
+
+      <BodyParagraph>
+        Anthropic's listing also creates a public benchmark for OpenAI, its most visible commercial rival. OpenAI announced in June that it had confidentially submitted a draft S-1 to the Securities and Exchange Commission, while stressing that it had not decided when to go public. In September, Sam Altman said OpenAI would not conduct an IPO in 2026, but in November President Greg Brockman said the company believed it could be ready to list in 2027 and that most of its revenue came from enterprise customers.
+      </BodyParagraph>
+
+      <BodyParagraph>
+        Anthropic will therefore publish financial statements and disclose commitments before OpenAI enters the market. The two companies compete for enterprise customers, developers, researchers and scarce computing capacity, especially in coding and other professional applications. Both face the same problem as revenue must grow quickly enough to justify the cost of building and operating frontier models.
+      </BodyParagraph>
+
+      <BodyParagraph>
+        Anthropic's record is a useful comparison point, but not a template. Its initial 980 million share sale raised about $81.3 billion, the full over-allotment produced $93.5 billion of gross IPO proceeds, and the private placement brought the combined financing to $119.5 billion. SpaceX's earlier $75 billion IPO remains relevant because it shows how public markets have begun to accept valuations once reserved for mature mega-cap companies, but the transactions are not identical: one is a public offering, while the other includes a strategic financing alongside it.
+      </BodyParagraph>
+
+      <BodyParagraph>
+        The more important record is the creation of a public test for whether frontier AI can convert scientific leadership into durable margins and cash flow. If Anthropic sustains enterprise growth while controlling compute costs, its IPO will look like the beginning of a new technology sector. If commitments rise faster than monetization, it will warn about the cost of financing the AI race. OpenAI's eventual listing will be judged against that evidence, and investors will have to value both intelligent software and the infrastructure required to keep producing it.
+      </BodyParagraph>
+
+      <BodyParagraph>
+        Written by Francesco Kaitsas and Federico Spogler
+      </BodyParagraph>
+
+      <SectionHeading>
+        Sources
+      </SectionHeading>
+
+      <ul className="text-sm text-gray-400 space-y-2 mb-8">
+        <li>
+          <a
+            href="https://www.anthropic.com/news/anthropic-prices-initial-public-offering"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#C5A059] hover:underline break-all"
+          >
+            https://www.anthropic.com/news/anthropic-prices-initial-public-offering
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://www.anthropic.com/news/ipo-close"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#C5A059] hover:underline break-all"
+          >
+            https://www.anthropic.com/news/ipo-close
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://www.reuters.com/legal/transactional/anthropic-prices-blockbuster-ipo-83-share-source-says-2026-11-18/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#C5A059] hover:underline break-all"
+          >
+            https://www.reuters.com/legal/transactional/anthropic-prices-blockbuster-ipo-83-share-source-says-2026-11-18/
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://finance.yahoo.com/technology/live/anthropic-ipo-live-anthropic-stock-drops-after-first-day-of-trading-143300513.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#C5A059] hover:underline break-all"
+          >
+            https://finance.yahoo.com/technology/live/anthropic-ipo-live-anthropic-stock-drops-after-first-day-of-trading-143300513.html
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://www.wsj.com/finance/stocks/anthropics-ipo-bust-punctuates-4-trillion-ai-wipeout-on-wall-street-f1f1ec90"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#C5A059] hover:underline break-all"
+          >
+            https://www.wsj.com/finance/stocks/anthropics-ipo-bust-punctuates-4-trillion-ai-wipeout-on-wall-street-f1f1ec90
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://www.nbcnews.com/business/markets/anthropic-shares-markets-selloff-nasdaq-rcna610394"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#C5A059] hover:underline break-all"
+          >
+            https://www.nbcnews.com/business/markets/anthropic-shares-markets-selloff-nasdaq-rcna610394
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://www.investing.com/news/stock-market-news/wall-street-ends-sharply-lower-asanthropics-debut-fails-to-revive-ai-fervor-5040108"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#C5A059] hover:underline break-all"
+          >
+            https://www.investing.com/news/stock-market-news/wall-street-ends-sharply-lower-asanthropics-debut-fails-to-revive-ai-fervor-5040108
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://fortune.com/2026/11/20/anthropic-stock-teeters-close-to-ipo-price-in-second-day-of-trading/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#C5A059] hover:underline break-all"
+          >
+            https://fortune.com/2026/11/20/anthropic-stock-teeters-close-to-ipo-price-in-second-day-of-trading/
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://www.theguardian.com/business/2026/nov/20/global-stock-markets-slump-anthropic-ipo-ai-sell-off"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#C5A059] hover:underline break-all"
+          >
+            https://www.theguardian.com/business/2026/nov/20/global-stock-markets-slump-anthropic-ipo-ai-sell-off
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://apnews.com/article/b6a74b8949021207dc162fcc876c4649"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#C5A059] hover:underline break-all"
+          >
+            https://apnews.com/article/b6a74b8949021207dc162fcc876c4649
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#C5A059] hover:underline break-all"
+          >
+            https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://www.sec.gov/Archives/edgar/data/2130357/000162828026067168/anthropicpbc-sx1.htm"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#C5A059] hover:underline break-all"
+          >
+            https://www.sec.gov/Archives/edgar/data/2130357/000162828026067168/anthropicpbc-sx1.htm
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://www.anthropic.com/company"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#C5A059] hover:underline break-all"
+          >
+            https://www.anthropic.com/company
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://ipo.anthropic.com/documents/us/factsheet.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#C5A059] hover:underline break-all"
+          >
+            https://ipo.anthropic.com/documents/us/factsheet.pdf
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://kessler-prod.reta52d8.eas.morningstar.com/business/insights/research/anthropic-ipo-analysis"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#C5A059] hover:underline break-all"
+          >
+            https://kessler-prod.reta52d8.eas.morningstar.com/business/insights/research/anthropic-ipo-analysis
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://www.stockanalysis.com/stocks/ant/ratings/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#C5A059] hover:underline break-all"
+          >
+            https://www.stockanalysis.com/stocks/ant/ratings/
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://openai.com/index/openai-submits-confidential-s-1/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#C5A059] hover:underline break-all"
+          >
+            https://openai.com/index/openai-submits-confidential-s-1/
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://www.investing.com/news/stock-market-news/openai-ready-to-ipo-in-2027-now-counts-majority-of-sales-from-enterprises-brockman-says-5002023"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#C5A059] hover:underline break-all"
+          >
+            https://www.investing.com/news/stock-market-news/openai-ready-to-ipo-in-2027-now-counts-majority-of-sales-from-enterprises-brockman-says-5002023
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://www.investing.com/news/stock-market-news/openais-altman-wont-do-ipo-this-year-calls-ai-extinction-risk-unacceptable-4898788"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#C5A059] hover:underline break-all"
+          >
+            https://www.investing.com/news/stock-market-news/openais-altman-wont-do-ipo-this-year-calls-ai-extinction-risk-unacceptable-4898788
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://www.investing.com/news/stock-market-news/musks-spacex-prices-record-75-billion-ipo-at-135-a-share-4738207"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#C5A059] hover:underline break-all"
+          >
+            https://www.investing.com/news/stock-market-news/musks-spacex-prices-record-75-billion-ipo-at-135-a-share-4738207
+          </a>
+        </li>
+      </ul>
+    </>
+  ),
   'credit-agricole-banco-bpm-merger-2026': (
     <>
       <BodyParagraph>
