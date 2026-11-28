@@ -3,6 +3,16 @@
 // Articles data
 export const articles = [
     {
+        title: "Anthropic Goes Public Through a Record IPO and the Market's First Real Test of the AI Boom",
+        excerpt: "Anthropic priced its IPO at $83 a share and raised a record $93.5 billion, but a falling Nasdaq quickly turned its debut into the first real public-market test of the AI boom.",
+        category: "Tech & IPOs",
+        series: "Market Momentum | Week 48",
+        author: "Francesco Kaitsas and Federico Spogler",
+        date: "Nov 28, 2026",
+        image: "/anthropic-ipo.webp",
+        slug: "anthropic-ipo-2026"
+    },
+    {
         title: "Crédit Agricole’s Banco BPM Proposal: The Price of Building Italy’s Third Banking Group",
         excerpt: "A merger with Crédit Agricole Italia would leave the French lender with about 45 per cent of a Milan-listed banking group. Banco BPM is open to talks, but says its shareholders should be compensated for giving up the bank’s takeover appeal.",
         category: "Banking & M&A",
