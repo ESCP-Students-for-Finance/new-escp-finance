@@ -469,8 +469,13 @@ async function handleGenerateCover(body) {
 
   // 1. Open-source FLUX via Hugging Face Inference (if HF_TOKEN is configured)
   if (hfToken) {
-    const hfModel = process.env.HF_IMAGE_MODEL || 'black-forest-labs/FLUX.1-schnell';
-    attempts.push(() => tryHuggingFaceFlux(hfToken, hfModel, finalPrompt));
+    const customHf = process.env.HF_IMAGE_MODEL ? [process.env.HF_IMAGE_MODEL.trim()] : [];
+    const hfModels = [
+      ...new Set([...customHf, 'black-forest-labs/FLUX.1-schnell', 'stabilityai/stable-diffusion-xl-base-1.0']),
+    ];
+    for (const m of hfModels) {
+      attempts.push(() => tryHuggingFaceFlux(hfToken, m, finalPrompt));
+    }
   }
 
   // 2. Latest Gemini native image models (Nano Banana 2: gemini-3.1-flash-image -> gemini-3-pro-image -> fallbacks)
