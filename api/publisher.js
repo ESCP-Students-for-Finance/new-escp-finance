@@ -803,13 +803,13 @@ const safeFilename = (name, fallback) => {
 };
 
 async function handlePublish(body) {
-  const ghToken = process.env.GITHUB_TOKEN;
+  const ghToken = (process.env.GITHUB_VERCEL2 || process.env.GITHUB_TOKEN || '').trim();
   if (!ghToken) {
     return {
       status: 500,
       json: {
         error:
-          'GITHUB_TOKEN is not configured in Vercel environment variables. Add a fine-grained GitHub token with Contents + Pull Requests write permissions.',
+          'GITHUB_VERCEL2 / GITHUB_TOKEN is not configured in Vercel environment variables.',
       },
     };
   }
@@ -1087,7 +1087,7 @@ export default async function handler(req, res) {
       hasGemini: Boolean(process.env.GEMINI_API_KEY),
       hasGroq: Boolean(process.env.GROQ_API_KEY),
       hasHuggingFace: Boolean(process.env.HF_TOKEN),
-      hasGithub: Boolean(process.env.GITHUB_TOKEN),
+      hasGithub: Boolean(process.env.GITHUB_VERCEL2 || process.env.GITHUB_TOKEN),
       repo: process.env.GITHUB_REPO || DEFAULT_GITHUB_REPO,
       authenticated: verifyToken(getBearerToken(req)),
     });
