@@ -257,24 +257,32 @@ export default function PublishArticlePage() {
 
     try {
       let parsed;
+      let usedFallback = false;
       if (demoMode || !token) {
-        parsed = parseDraftLocally(rawText, extractedFigs);
+        parsed = parseDraftLocally(rawText, extractedFigs, rawHtml);
       } else {
-        const res = await apiCall(
-          {
-            action: 'parse',
-            rawText,
-            rawHtml,
-            fileName: uploadedDoc?.fileName || 'pasted-article.txt',
-            extractedFigures: extractedFigs.map((f) => ({
-              figureIndex: f.figureIndex,
-              filename: f.filename,
-              alt: f.alt,
-            })),
-          },
-          token
-        );
-        parsed = res.article;
+        try {
+          const res = await apiCall(
+            {
+              action: 'parse',
+              rawText,
+              rawHtml,
+              fileName: uploadedDoc?.fileName || 'pasted-article.txt',
+              extractedFigures: extractedFigs.map((f) => ({
+                figureIndex: f.figureIndex,
+                filename: f.filename,
+                alt: f.alt,
+              })),
+            },
+            token
+          );
+          parsed = res.article;
+        } catch (aiErr) {
+          if (aiErr.status === 401) throw aiErr;
+          // Automatic graceful fallback if all Gemini text models are temporarily overloaded (503)
+          parsed = parseDraftLocally(rawText, extractedFigs, rawHtml);
+          usedFallback = true;
+        }
       }
 
       // Hydrate extracted figure data URLs onto figure blocks for instant live preview
@@ -293,6 +301,12 @@ export default function PublishArticlePage() {
       setFigures(extractedFigs);
       setStep(2);
       setViewMode('editor');
+
+      if (usedFallback) {
+        setErrorMsg(
+          'Gemini was temporarily overloaded, so we structured your Word document directly in the browser. Double-check Category and Excerpt below — everything else is ready to publish!'
+        );
+      }
 
       // Kick off AI cover image generation automatically in the background
       if (!demoMode && token && serverStatus?.hasGemini !== false) {

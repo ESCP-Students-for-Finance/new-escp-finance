@@ -2,7 +2,31 @@
 import crypto from 'crypto';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
-const PARSE_MODEL = 'gemini-2.5-flash';
+const PARSE_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash',
+  'gemini-2.5-pro',
+];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const isTransientError = (err) => {
+  const status = err?.status;
+  const msg = String(err?.message || err);
+  return (
+    [429, 500, 502, 503, 504].includes(status) ||
+    /503|429|overloaded|high demand|unavailable|try again|timeout|ECONNRESET/i.test(msg)
+  );
+};
+const extractJsonObject = (text) => {
+  const trimmed = String(text || '').trim();
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    const cleaned = trimmed.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+    const match = cleaned.match(/\{[\s\S]*\}/);
+    return JSON.parse(match ? match[0] : cleaned);
+  }
+};
 const DEFAULT_GITHUB_REPO = 'ESCP-Students-for-Finance/new-escp-finance';
 const DEFAULT_BASE_BRANCH = 'main';
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
@@ -199,34 +223,54 @@ Return ONLY valid JSON matching this exact shape:
 UPLOADED ARTICLE DRAFT:
 ${sourceInput}`;
 
-  try {
-    const genAI = new GoogleGenerativeAI(apiKey);
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const errors = [];
+
+  for (const modelName of PARSE_MODELS) {
     const model = genAI.getGenerativeModel({
-      model: PARSE_MODEL,
+      model: modelName,
       generationConfig: {
         responseMimeType: 'application/json',
         temperature: 0.2,
       },
     });
-    const result = await model.generateContent(prompt);
-    const text = result.response.text();
-    const parsed = JSON.parse(text);
 
-    // Sanitize key fields
-    parsed.slug = slugify(parsed.slug || parsed.title || `article-${currentYear}`);
-    if (!parsed.date) parsed.date = todayDisplay;
-    if (!parsed.publishedAt) parsed.publishedAt = todayIso;
-    if (!parsed.series) parsed.series = `Market Momentum | Week ${currentWeek}`;
-    if (!Array.isArray(parsed.blocks)) parsed.blocks = [];
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const result = await model.generateContent(prompt);
+        const text = result.response.text();
+        const parsed = extractJsonObject(text);
 
-    return { status: 200, json: { article: parsed } };
-  } catch (err) {
-    console.error('Article parse error:', err);
-    return {
-      status: 500,
-      json: { error: `Failed to parse article with Gemini: ${err.message || 'Unknown error'}` },
-    };
+        // Sanitize key fields
+        parsed.slug = slugify(parsed.slug || parsed.title || `article-${currentYear}`);
+        if (!parsed.date) parsed.date = todayDisplay;
+        if (!parsed.publishedAt) parsed.publishedAt = todayIso;
+        if (!parsed.series) parsed.series = `Market Momentum | Week ${currentWeek}`;
+        if (!Array.isArray(parsed.blocks)) parsed.blocks = [];
+
+        return { status: 200, json: { article: parsed, modelUsed: modelName } };
+      } catch (err) {
+        const msg = String(err?.message || err);
+        errors.push(`${modelName} (try ${attempt}): ${msg.slice(0, 140)}`);
+        if (!isTransientError(err)) {
+          break; // Move on to next model immediately for non-transient errors (e.g. 404 model name)
+        }
+        if (attempt < 2) {
+          await sleep(1200);
+        }
+      }
+    }
   }
+
+  console.error('All Gemini parse models failed:', errors);
+  return {
+    status: 503,
+    json: {
+      error: 'Gemini models are temporarily busy (503).',
+      transient: true,
+      details: errors,
+    },
+  };
 }
 
 // --- Action: Generate AI Editorial Cover Image ------------------------------
@@ -311,6 +355,7 @@ async function handleGenerateCover(body) {
   const errors = [];
   const attempts = [
     () => tryGeminiImageModel(apiKey, 'gemini-2.5-flash-image', finalPrompt),
+    () => tryGeminiImageModel(apiKey, 'gemini-2.0-flash-exp-image-generation', finalPrompt),
     () => tryImagenModel(apiKey, 'imagen-3.0-generate-002', finalPrompt),
     () => tryImagenModel(apiKey, 'imagen-4.0-generate-001', finalPrompt),
   ];

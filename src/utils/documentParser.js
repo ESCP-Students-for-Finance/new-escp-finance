@@ -149,26 +149,178 @@ export function slugify(input) {
 }
 
 /**
- * Deterministic local parser fallback (used in Offline Preview Mode or if AI parsing is skipped).
- * Handles plain text/markdown with headings, pipe tables, figures, "Written by ...", and References URLs.
+ * Deterministic local parser fallback (used in Offline Preview Mode or if all Gemini models return 503).
+ * When `rawHtml` from mammoth (.docx) is available, parses exact HTML headings, paragraphs, <table>s,
+ * embedded [[FIGURE_N]] markers, bylines, and reference links directly.
  */
-export function parseDraftLocally(rawText, extractedFigures = []) {
-  const lines = String(rawText || '')
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0);
-
+export function parseDraftLocally(rawText, extractedFigures = [], rawHtml = '') {
   const now = new Date();
   const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   const isoDate = now.toISOString().slice(0, 10);
   const year = now.getFullYear();
 
-  // ISO week
   const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
   const dayNum = d.getUTCDay() || 7;
   d.setUTCDate(d.getUTCDate() + 4 - dayNum);
   const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
   const week = String(Math.ceil(((d - yearStart) / 86400000 + 1) / 7)).padStart(2, '0');
+
+  // If we have clean HTML from mammoth (.docx), parse DOM nodes directly so tables & headings stay intact
+  if (rawHtml && typeof DOMParser !== 'undefined') {
+    const doc = new DOMParser().parseFromString(`<div>${rawHtml}</div>`, 'text/html');
+    const nodes = Array.from(doc.body.firstChild?.children || []);
+    if (nodes.length > 0) {
+      let title = '';
+      let author = 'ESCP Students for Finance';
+      let firstParagraph = '';
+      let inReferences = false;
+      let pendingTableTitle = '';
+      const blocks = [];
+      const references = [];
+
+      const textOf = (el) => (el.textContent || '').replace(/\s+/g, ' ').trim();
+
+      for (let idx = 0; idx < nodes.length; idx++) {
+        const el = nodes[idx];
+        const tag = el.tagName.toLowerCase();
+
+        if (tag === 'table') {
+          const trs = Array.from(el.querySelectorAll('tr'));
+          const matrix = trs
+            .map((tr) => Array.from(tr.querySelectorAll('th,td')).map((c) => textOf(c)))
+            .filter((row) => row.some(Boolean));
+          if (matrix.length >= 2) {
+            let caption = '';
+            const nextEl = nodes[idx + 1];
+            if (nextEl && nextEl.tagName.toLowerCase() === 'p' && /^source\s*:/i.test(textOf(nextEl))) {
+              caption = textOf(nextEl);
+              idx++;
+            }
+            blocks.push({
+              type: 'table',
+              title: pendingTableTitle || 'Table',
+              header: matrix[0],
+              rows: matrix.slice(1),
+              caption,
+            });
+            pendingTableTitle = '';
+          }
+          continue;
+        }
+
+        const text = textOf(el);
+        if (!text) continue;
+
+        if (!title) {
+          title = text;
+          continue;
+        }
+
+        if (/^(references|sources)\s*:?$/i.test(text)) {
+          inReferences = true;
+          continue;
+        }
+
+        if (inReferences) {
+          const anchors = Array.from(el.querySelectorAll('a[href]'));
+          if (anchors.length > 0) {
+            for (const a of anchors) {
+              const href = a.getAttribute('href') || '';
+              references.push({ url: href, label: textOf(a) || href });
+            }
+          } else {
+            const urls = text.match(/https?:\/\/\S+/g);
+            if (urls) {
+              urls.forEach((u) => references.push({ url: u, label: u }));
+            } else {
+              references.push({ url: '', label: text });
+            }
+          }
+          continue;
+        }
+
+        const byMatch = text.match(/^written by\s+(.+)$/i);
+        if (byMatch) {
+          author = byMatch[1].trim();
+          blocks.push({ type: 'byline', text });
+          continue;
+        }
+
+        const figMatch = text.match(/^\[\[FIGURE_(\d+)\]\]$/);
+        if (figMatch) {
+          const figIndex = Number(figMatch[1]);
+          const figObj = extractedFigures.find((f) => f.figureIndex === figIndex);
+          let caption = '';
+          let source = '';
+          if (nodes[idx + 1] && /^figure\s+\d+/i.test(textOf(nodes[idx + 1]))) {
+            caption = textOf(nodes[idx + 1]);
+            idx++;
+          }
+          if (nodes[idx + 1] && /^source\s*:/i.test(textOf(nodes[idx + 1]))) {
+            source = textOf(nodes[idx + 1]);
+            idx++;
+          }
+          blocks.push({
+            type: 'figure',
+            figureIndex: figIndex,
+            src: figObj?.dataUrl || '',
+            alt: caption || figObj?.alt || `Figure ${figIndex}`,
+            caption,
+            source,
+          });
+          continue;
+        }
+
+        if (/^table\s+\d+/i.test(text) && nodes[idx + 1]?.tagName?.toLowerCase() === 'table') {
+          pendingTableTitle = text;
+          continue;
+        }
+
+        if (
+          /^h[1-4]$/.test(tag) ||
+          (tag === 'p' && text.length < 110 && !/[.!?]$/.test(text) && !/^source\s*:/i.test(text))
+        ) {
+          blocks.push({ type: 'heading', text });
+          continue;
+        }
+
+        if (!firstParagraph && text.length > 60) {
+          firstParagraph = text;
+        }
+        blocks.push({ type: 'paragraph', text });
+      }
+
+      if (references.length > 0) {
+        blocks.push({ type: 'references', heading: 'References', items: references });
+      }
+
+      blocks.unshift({ type: 'lead', text: (title || 'Untitled Article').toUpperCase() });
+
+      const excerpt =
+        firstParagraph.length > 210
+          ? firstParagraph.slice(0, 207).replace(/\s+\S*$/, '') + '…'
+          : firstParagraph || title;
+
+      return {
+        title: title || 'Untitled Article',
+        excerpt,
+        category: 'M&A',
+        series: `Market Momentum | Week ${week}`,
+        author,
+        date: dateStr,
+        publishedAt: isoDate,
+        slug: slugify(`${(title || 'article').slice(0, 52)}-${year}`),
+        coverPrompt: `Editorial financial magazine cover photograph inspired by "${title}", deep midnight navy (#051C2C) and warm gold (#C5A059) architectural lighting, Financial Times aesthetic, no text, no logos.`,
+        blocks,
+      };
+    }
+  }
+
+  // Plain text / Markdown fallback
+  const lines = String(rawText || '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
 
   const title = lines[0] || 'Untitled Article';
   let author = 'ESCP Students for Finance';
@@ -197,7 +349,6 @@ export function parseDraftLocally(rawText, extractedFigures = []) {
       continue;
     }
 
-    // Byline
     const byMatch = line.match(/^written by\s+(.+)$/i);
     if (byMatch) {
       author = byMatch[1].trim();
@@ -206,7 +357,6 @@ export function parseDraftLocally(rawText, extractedFigures = []) {
       continue;
     }
 
-    // Figure placeholder
     const figMatch = line.match(/^\[\[FIGURE_(\d+)\]\]$/);
     if (figMatch) {
       const figIndex = Number(figMatch[1]);
@@ -233,7 +383,6 @@ export function parseDraftLocally(rawText, extractedFigures = []) {
       continue;
     }
 
-    // Table title followed by pipe rows
     if (/^table\s+\d+/i.test(line) && lines[i + 1]?.startsWith('|')) {
       const tableTitle = line;
       i++;
@@ -243,7 +392,6 @@ export function parseDraftLocally(rawText, extractedFigures = []) {
           .split('|')
           .map((c) => c.trim())
           .filter(Boolean);
-        // Skip markdown divider rows like | --- | --- |
         if (cells.length > 0 && !cells.every((c) => /^-+$/.test(c))) {
           tableRows.push(cells);
         }
@@ -266,7 +414,6 @@ export function parseDraftLocally(rawText, extractedFigures = []) {
       continue;
     }
 
-    // Short standalone line without trailing period -> section heading
     if (line.length < 110 && !/[.!?]$/.test(line) && !/^source\s*:/i.test(line) && !/^figure\s+\d+/i.test(line)) {
       blocks.push({ type: 'heading', text: line });
       i++;
@@ -284,7 +431,6 @@ export function parseDraftLocally(rawText, extractedFigures = []) {
     blocks.push({ type: 'references', heading: 'References', items: references });
   }
 
-  // Prepend a clean LeadParagraph
   blocks.unshift({ type: 'lead', text: title.toUpperCase() });
 
   const excerpt =
@@ -301,7 +447,7 @@ export function parseDraftLocally(rawText, extractedFigures = []) {
     date: dateStr,
     publishedAt: isoDate,
     slug: slugify(`${title.slice(0, 52)}-${year}`),
-    coverPrompt: `Editorial financial magazine cover photography inspired by "${title}", deep midnight navy and warm gold architectural lighting, Financial Times aesthetic, no text, no logos.`,
+    coverPrompt: `Editorial financial magazine cover photograph inspired by "${title}", deep midnight navy (#051C2C) and warm gold (#C5A059) architectural lighting, Financial Times aesthetic, no text, no logos.`,
     blocks,
   };
 }
