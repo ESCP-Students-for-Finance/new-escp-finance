@@ -7,6 +7,7 @@ import Footer from '../components/Footer';
 
 import { ArticleLayout } from '../components/articles/ArticleLayout';
 import { ArticleNotFound } from '../components/articles/ArticleNotFound';
+import { ArticleContentRenderer } from '../components/articles/ArticleContentRenderer';
 
 // UI primitives
 import { LeadParagraph } from '../components/ui/LeadParagraph';
@@ -18,7 +19,7 @@ import { ProgressBarCard, ProgressBarRow } from '../components/ui/ProgressBarCar
 import { QuoteBlock } from '../components/ui/QuoteBlock';
 
 
-import { articles as siteArticles } from '../data/siteData';
+import { allArticles as siteArticles, dynamicArticleMap } from '../data/articlesRegistry';
 
 // Article content mapping
 const articleContents = {
@@ -4845,9 +4846,12 @@ const articleContents = {
 export default function ArticleDetailPage() {
   const { slug } = useParams();
 
-  // Find metadata from siteData
+  // Find metadata from registry (JSON articles + legacy siteData)
   const metadata = siteArticles.find(a => a.slug === slug);
-  const Content = articleContents[slug];
+  const dynamicArticle = dynamicArticleMap[slug];
+  const Content = dynamicArticle
+    ? <ArticleContentRenderer blocks={dynamicArticle.blocks} />
+    : articleContents[slug];
 
   if (!metadata || !Content) {
     return (

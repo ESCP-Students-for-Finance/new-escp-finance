@@ -1,0 +1,691 @@
+/* global process, Buffer */
+import crypto from 'crypto';
+import { GoogleGenerativeAI } from '@google/generative-ai';
+
+const PARSE_MODEL = 'gemini-2.5-flash';
+const DEFAULT_GITHUB_REPO = 'ESCP-Students-for-Finance/new-escp-finance';
+const DEFAULT_BASE_BRANCH = 'main';
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+const MAX_TEXT_LENGTH = 120_000;
+
+// --- Origin allowlist -------------------------------------------------------
+const allowedOrigins = () => {
+  const fromEnv = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const site = process.env.VITE_SITE_URL;
+  const vercel = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null;
+  const local = !process.env.VERCEL
+    ? ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4173']
+    : [];
+  return [...fromEnv, site, vercel, ...local].filter(Boolean);
+};
+
+const isAllowedOrigin = (origin) =>
+  Boolean(origin) && allowedOrigins().some((o) => origin === o);
+
+// --- Best-effort rate limiting ----------------------------------------------
+const hits = new Map();
+const authFailures = new Map();
+
+const clientIp = (req) =>
+  (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+  req.socket?.remoteAddress ||
+  'unknown';
+
+const checkLimit = (store, key, windowMs, max) => {
+  const now = Date.now();
+  const recent = (store.get(key) || []).filter((t) => now - t < windowMs);
+  recent.push(now);
+  store.set(key, recent);
+  if (store.size > 5000) store.clear();
+  return recent.length > max;
+};
+
+// --- Passphrase & Stateless HMAC Session Token ------------------------------
+const sha256 = (value) => crypto.createHash('sha256').update(String(value)).digest();
+
+const verifyPassword = (candidate) => {
+  const expected = process.env.PUBLISHER_PASSWORD;
+  if (!expected || typeof candidate !== 'string' || !candidate) return false;
+  return crypto.timingSafeEqual(sha256(candidate), sha256(expected));
+};
+
+const getSigningSecret = () =>
+  process.env.PUBLISHER_SESSION_SECRET || process.env.PUBLISHER_PASSWORD || '';
+
+const signToken = () => {
+  const secret = getSigningSecret();
+  const payload = Buffer.from(
+    JSON.stringify({ exp: Date.now() + SESSION_TTL_MS, v: 1 })
+  ).toString('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+};
+
+const verifyToken = (token) => {
+  const secret = getSigningSecret();
+  if (!secret || typeof token !== 'string') return false;
+  const parts = token.split('.');
+  if (parts.length !== 2) return false;
+  const [payload, sig] = parts;
+  const expectedSig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return false;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return typeof parsed.exp === 'number' && parsed.exp > Date.now();
+  } catch {
+    return false;
+  }
+};
+
+const getBearerToken = (req) => {
+  const auth = req.headers.authorization || '';
+  if (auth.startsWith('Bearer ')) return auth.slice(7).trim();
+  return null;
+};
+
+const parseBody = (req) => {
+  if (!req?.body) return {};
+  if (typeof req.body === 'string') {
+    try {
+      return JSON.parse(req.body);
+    } catch {
+      return {};
+    }
+  }
+  return req.body;
+};
+
+// --- Date & Slug helpers ----------------------------------------------------
+const getIsoWeek = (date) => {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+};
+
+const formatDisplayDate = (date) =>
+  date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+const slugify = (input) =>
+  String(input || '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 72);
+
+// --- Action: Parse uploaded document via Gemini -----------------------------
+async function handleParse(body) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return { status: 500, json: { error: 'GEMINI_API_KEY is not configured on the server.' } };
+  }
+
+  const rawText = typeof body.rawText === 'string' ? body.rawText.trim() : '';
+  const rawHtml = typeof body.rawHtml === 'string' ? body.rawHtml.trim() : '';
+  const extractedFigures = Array.isArray(body.extractedFigures) ? body.extractedFigures : [];
+  const sourceInput = rawHtml || rawText;
+
+  if (!sourceInput || sourceInput.length < 40) {
+    return { status: 400, json: { error: 'Please provide article text or upload a document with content.' } };
+  }
+  if (sourceInput.length > MAX_TEXT_LENGTH) {
+    return { status: 400, json: { error: 'Document is too large (max 120,000 characters).' } };
+  }
+
+  const now = new Date();
+  const todayDisplay = formatDisplayDate(now);
+  const todayIso = now.toISOString().slice(0, 10);
+  const currentWeek = String(getIsoWeek(now)).padStart(2, '0');
+  const currentYear = now.getFullYear();
+
+  const figureSummary = extractedFigures.length
+    ? `\nExtracted embedded figures present in the document (referenced in the text/HTML via [[FIGURE_1]], [[FIGURE_2]], etc.):\n${extractedFigures
+        .map((f, i) => `- [[FIGURE_${i + 1}]]: filename="${f.filename || `figure-${i + 1}.png`}", alt="${f.alt || ''}"`)
+        .join('\n')}`
+    : '\nNo embedded figures were extracted from the file.';
+
+  const prompt = `You are the senior digital editor for "ESCP Students for Finance", a student-run institutional finance publication.
+Convert the uploaded article draft below into a clean, publication-ready JSON object matching our website schema.
+
+CRITICAL RULES:
+1. Preserve ALL analytical substance, paragraphs, numbers, tables, figures, and reference URLs from the author's draft. DO NOT summarize or omit paragraphs.
+2. Fix only obvious spelling/grammar typos (e.g., "in order to Rebuilding" -> "to Rebuild", "manly driven" -> "mainly driven") while keeping the author's exact tone and facts intact.
+3. Choose the most fitting category from: "M&A", "Healthcare & M&A", "Healthcare & Pharma", "Tech & Capital Markets", "Equities", "Geopolitics & Markets", "Banking & Workforce", "Private Markets & Secondaries", "Aerospace & Capital Markets", "Crypto & Stablecoins", "Macroeconomics".
+4. Create a crisp 1-2 sentence "excerpt" (130-230 characters) for article cards and LinkedIn link previews.
+5. For "slug", create a concise lowercase hyphenated URL slug ending with "-${currentYear}" (e.g. "sanofi-insmed-41bn-acquisition-${currentYear}").
+6. For "series", default to "Market Momentum | Week ${currentWeek}" unless the document explicitly mentions another series.
+7. For "date", use "${todayDisplay}" and "publishedAt" as "${todayIso}" unless the document explicitly specifies a publication date.
+8. Extract the author name(s) from lines like "Written by ..." (without the "Written by" prefix). Also include a final { "type": "byline", "text": "Written by ..." } block right before References if present.
+9. Convert every table into a block: { "type": "table", "title": "...", "header": ["Col1", ...], "rows": [["val1", ...]], "caption": "Source: ..." }.
+10. Whenever you encounter a marker like [[FIGURE_1]], emit a block: { "type": "figure", "figureIndex": 1, "alt": "descriptive alt text", "caption": "Figure 1. ...", "source": "Source: ..." } placed right where the figure appears (attach any immediately following "Figure X." / "Source:" lines as caption/source instead of duplicating them as paragraphs).
+11. Convert the References / Sources section into a single block: { "type": "references", "heading": "References", "items": [{ "url": "https://...", "label": "https://..." }] }. Preserve EVERY URL verbatim.
+12. Start "blocks" with a { "type": "lead", "text": "..." } block (an uppercase or punchy editorial deck/subtitle summarizing the headline, matching our house style), followed by "heading", "paragraph", "table", "figure", "quote", "byline", and "references" blocks in natural document order.
+13. Write a detailed "coverPrompt" for an AI editorial cover image generator: institutional Financial Times / Bloomberg Businessweek style, 16:9 widescreen, deep midnight navy (#051C2C) and refined gold (#C5A059) accents, high contrast (works in grayscale and color), directly inspired by the article's industry/deal, strictly NO text, NO words, NO logos, NO watermarks.
+${figureSummary}
+
+Return ONLY valid JSON matching this exact shape:
+{
+  "title": "string",
+  "excerpt": "string",
+  "category": "string",
+  "series": "string",
+  "author": "string",
+  "date": "string",
+  "publishedAt": "YYYY-MM-DD",
+  "slug": "string",
+  "coverPrompt": "string",
+  "blocks": [
+    { "type": "lead", "text": "string" },
+    { "type": "heading", "text": "string" },
+    { "type": "paragraph", "text": "string" },
+    { "type": "table", "title": "string", "header": ["string"], "rows": [["string"]], "caption": "string" },
+    { "type": "figure", "figureIndex": 1, "alt": "string", "caption": "string", "source": "string" },
+    { "type": "quote", "text": "string", "author": "string" },
+    { "type": "byline", "text": "string" },
+    { "type": "references", "heading": "References", "items": [{ "url": "string", "label": "string" }] }
+  ]
+}
+
+UPLOADED ARTICLE DRAFT:
+${sourceInput}`;
+
+  try {
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({
+      model: PARSE_MODEL,
+      generationConfig: {
+        responseMimeType: 'application/json',
+        temperature: 0.2,
+      },
+    });
+    const result = await model.generateContent(prompt);
+    const text = result.response.text();
+    const parsed = JSON.parse(text);
+
+    // Sanitize key fields
+    parsed.slug = slugify(parsed.slug || parsed.title || `article-${currentYear}`);
+    if (!parsed.date) parsed.date = todayDisplay;
+    if (!parsed.publishedAt) parsed.publishedAt = todayIso;
+    if (!parsed.series) parsed.series = `Market Momentum | Week ${currentWeek}`;
+    if (!Array.isArray(parsed.blocks)) parsed.blocks = [];
+
+    return { status: 200, json: { article: parsed } };
+  } catch (err) {
+    console.error('Article parse error:', err);
+    return {
+      status: 500,
+      json: { error: `Failed to parse article with Gemini: ${err.message || 'Unknown error'}` },
+    };
+  }
+}
+
+// --- Action: Generate AI Editorial Cover Image ------------------------------
+async function tryGeminiImageModel(apiKey, modelName, prompt) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: {
+        responseModalities: ['IMAGE', 'TEXT'],
+        imageConfig: { aspectRatio: '16:9' },
+      },
+    }),
+  });
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => '');
+    throw new Error(`${modelName} (${resp.status}): ${errText.slice(0, 200)}`);
+  }
+  const data = await resp.json();
+  const parts = data?.candidates?.[0]?.content?.parts || [];
+  const imgPart = parts.find((p) => p?.inlineData?.data);
+  if (!imgPart) {
+    throw new Error(`${modelName} returned no image data`);
+  }
+  const mime = imgPart.inlineData.mimeType || 'image/png';
+  return {
+    imageDataUrl: `data:${mime};base64,${imgPart.inlineData.data}`,
+    mimeType: mime,
+    modelUsed: modelName,
+  };
+}
+
+async function tryImagenModel(apiKey, modelName, prompt) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:predict?key=${encodeURIComponent(apiKey)}`;
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      instances: [{ prompt }],
+      parameters: {
+        sampleCount: 1,
+        aspectRatio: '16:9',
+      },
+    }),
+  });
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => '');
+    throw new Error(`${modelName} (${resp.status}): ${errText.slice(0, 200)}`);
+  }
+  const data = await resp.json();
+  const pred = data?.predictions?.[0];
+  if (!pred?.bytesBase64Encoded) {
+    throw new Error(`${modelName} returned no prediction image`);
+  }
+  const mime = pred.mimeType || 'image/png';
+  return {
+    imageDataUrl: `data:${mime};base64,${pred.bytesBase64Encoded}`,
+    mimeType: mime,
+    modelUsed: modelName,
+  };
+}
+
+async function handleGenerateCover(body) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return { status: 500, json: { error: 'GEMINI_API_KEY is not configured on the server.' } };
+  }
+
+  const title = typeof body.title === 'string' ? body.title.trim() : '';
+  const excerpt = typeof body.excerpt === 'string' ? body.excerpt.trim() : '';
+  const category = typeof body.category === 'string' ? body.category.trim() : 'Finance';
+  const customPrompt = typeof body.customPrompt === 'string' ? body.customPrompt.trim() : '';
+
+  const basePrompt =
+    customPrompt ||
+    `Editorial magazine cover photograph for a financial analysis article about "${title}" (${category}). ${excerpt}. Dramatic architectural or industry-specific visual metaphor, deep midnight navy (#051C2C) tones with refined warm gold (#C5A059) lighting accents, Financial Times and Bloomberg Businessweek visual journalism aesthetic, ultra-crisp high-contrast composition that looks striking in both monochrome grayscale and full color.`;
+
+  const finalPrompt = `${basePrompt} Strictly NO text, NO words, NO letters, NO numbers, NO logos, NO watermarks. 16:9 widescreen aspect ratio.`;
+
+  const errors = [];
+  const attempts = [
+    () => tryGeminiImageModel(apiKey, 'gemini-2.5-flash-image', finalPrompt),
+    () => tryImagenModel(apiKey, 'imagen-3.0-generate-002', finalPrompt),
+    () => tryImagenModel(apiKey, 'imagen-4.0-generate-001', finalPrompt),
+  ];
+
+  for (const attempt of attempts) {
+    try {
+      const result = await attempt();
+      return {
+        status: 200,
+        json: {
+          ...result,
+          promptUsed: basePrompt,
+        },
+      };
+    } catch (err) {
+      errors.push(err.message);
+    }
+  }
+
+  console.error('All image generation models failed:', errors);
+  return {
+    status: 502,
+    json: {
+      error:
+        'AI image generation is unavailable with the current Gemini API key (image models may require billing enabled in Google AI Studio). You can upload a cover image manually below.',
+      details: errors,
+    },
+  };
+}
+
+// --- Action: Commit Article + Images to GitHub & Open Pull Request ----------
+async function githubFetch(path, token, options = {}) {
+  const resp = await fetch(`https://api.github.com${path}`, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      'User-Agent': 'escp-finance-publisher',
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(options.headers || {}),
+    },
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    const msg = data?.message || `GitHub API error ${resp.status}`;
+    throw new Error(`${msg} (${path})`);
+  }
+  return data;
+}
+
+const stripDataUrl = (input) => {
+  if (typeof input !== 'string') return { base64: '', ext: 'png' };
+  const match = input.match(/^data:image\/([a-zA-Z0-9+.-]+);base64,(.+)$/);
+  if (match) {
+    const rawExt = match[1].toLowerCase().replace('jpeg', 'jpg').replace('svg+xml', 'svg');
+    const safeExt = ['png', 'jpg', 'webp', 'avif'].includes(rawExt) ? rawExt : 'png';
+    return { base64: match[2], ext: safeExt };
+  }
+  return { base64: input, ext: 'png' };
+};
+
+const safeFilename = (name, fallback) => {
+  const cleaned = String(name || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]/g, '-')
+    .replace(/\.{2,}/g, '.')
+    .replace(/^[-.]+|[-.]+$/g, '');
+  return cleaned || fallback;
+};
+
+async function handlePublish(body) {
+  const ghToken = process.env.GITHUB_TOKEN;
+  if (!ghToken) {
+    return {
+      status: 500,
+      json: {
+        error:
+          'GITHUB_TOKEN is not configured in Vercel environment variables. Add a fine-grained GitHub token with Contents + Pull Requests write permissions.',
+      },
+    };
+  }
+
+  const repoFull = (process.env.GITHUB_REPO || DEFAULT_GITHUB_REPO).trim();
+  const baseBranch = (process.env.GITHUB_BASE_BRANCH || DEFAULT_BASE_BRANCH).trim();
+  const [owner, repo] = repoFull.split('/');
+  if (!owner || !repo) {
+    return { status: 500, json: { error: 'Invalid GITHUB_REPO format (expected owner/repo).' } };
+  }
+
+  const article = body.article;
+  if (!article || typeof article !== 'object') {
+    return { status: 400, json: { error: 'Missing article payload.' } };
+  }
+
+  const slug = slugify(article.slug || article.title);
+  if (!slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+    return { status: 400, json: { error: 'Invalid article slug.' } };
+  }
+
+  if (!article.title || !article.excerpt || !article.author || !Array.isArray(article.blocks) || article.blocks.length === 0) {
+    return { status: 400, json: { error: 'Article must include title, excerpt, author, and at least one content block.' } };
+  }
+
+  // Prepare files to commit
+  const files = [];
+
+  // 1. Cover image
+  let coverPublicPath = article.image || '';
+  if (body.coverImageDataUrl) {
+    const { base64, ext } = stripDataUrl(body.coverImageDataUrl);
+    if (!base64) {
+      return { status: 400, json: { error: 'Invalid cover image data.' } };
+    }
+    const coverRepoPath = `public/articles/${slug}/cover.${ext}`;
+    coverPublicPath = `/articles/${slug}/cover.${ext}`;
+    files.push({ path: coverRepoPath, content: base64, encoding: 'base64' });
+  } else if (!coverPublicPath) {
+    return { status: 400, json: { error: 'Please generate or upload a cover image before publishing.' } };
+  }
+
+  // 2. Embedded figures (map figureIndex or dataUrl -> public/articles/<slug>/figure-N.<ext>)
+  const figureInputs = Array.isArray(body.figures) ? body.figures : [];
+  const figurePathByIndex = new Map();
+
+  figureInputs.forEach((fig, idx) => {
+    if (!fig?.dataUrl) return;
+    const { base64, ext } = stripDataUrl(fig.dataUrl);
+    if (!base64) return;
+    const figNum = fig.figureIndex || idx + 1;
+    const filename = safeFilename(fig.filename, `figure-${figNum}.${ext}`).replace(/\.[a-z0-9]+$/i, '') + `.${ext}`;
+    const repoPath = `public/articles/${slug}/${filename}`;
+    const publicPath = `/articles/${slug}/${filename}`;
+    files.push({ path: repoPath, content: base64, encoding: 'base64' });
+    figurePathByIndex.set(figNum, publicPath);
+  });
+
+  // Normalize blocks so no inline base64 data URLs leak into the JSON file
+  const normalizedBlocks = article.blocks.map((block, idx) => {
+    if (block.type !== 'figure') return block;
+    let src = block.src || '';
+    if (block.figureIndex && figurePathByIndex.has(block.figureIndex)) {
+      src = figurePathByIndex.get(block.figureIndex);
+    } else if (typeof src === 'string' && src.startsWith('data:image/')) {
+      const { base64, ext } = stripDataUrl(src);
+      const repoPath = `public/articles/${slug}/inline-${idx + 1}.${ext}`;
+      src = `/articles/${slug}/inline-${idx + 1}.${ext}`;
+      files.push({ path: repoPath, content: base64, encoding: 'base64' });
+    }
+    const { figureIndex: _fi, ...rest } = block;
+    return { ...rest, src };
+  });
+
+  const finalArticleJson = {
+    slug,
+    title: article.title.trim(),
+    excerpt: article.excerpt.trim(),
+    category: (article.category || 'M&A').trim(),
+    series: (article.series || '').trim(),
+    author: article.author.trim(),
+    date: (article.date || formatDisplayDate(new Date())).trim(),
+    publishedAt: article.publishedAt || new Date().toISOString().slice(0, 10),
+    image: coverPublicPath,
+    blocks: normalizedBlocks,
+  };
+
+  files.push({
+    path: `src/content/articles/${slug}.json`,
+    content: JSON.stringify(finalArticleJson, null, 2) + '\n',
+    encoding: 'utf-8',
+  });
+
+  try {
+    // Step 1: Get latest commit SHA on base branch
+    const baseRef = await githubFetch(`/repos/${owner}/${repo}/git/ref/heads/${baseBranch}`, ghToken);
+    const baseCommitSha = baseRef.object.sha;
+    const baseCommit = await githubFetch(`/repos/${owner}/${repo}/git/commits/${baseCommitSha}`, ghToken);
+    const baseTreeSha = baseCommit.tree.sha;
+
+    // Step 2: Create blobs for each file
+    const treeEntries = [];
+    for (const file of files) {
+      const blob = await githubFetch(`/repos/${owner}/${repo}/git/blobs`, ghToken, {
+        method: 'POST',
+        body: JSON.stringify({
+          content: file.content,
+          encoding: file.encoding,
+        }),
+      });
+      treeEntries.push({
+        path: file.path,
+        mode: '100644',
+        type: 'blob',
+        sha: blob.sha,
+      });
+    }
+
+    // Step 3: Create tree & commit
+    const newTree = await githubFetch(`/repos/${owner}/${repo}/git/trees`, ghToken, {
+      method: 'POST',
+      body: JSON.stringify({
+        base_tree: baseTreeSha,
+        tree: treeEntries,
+      }),
+    });
+
+    const newCommit = await githubFetch(`/repos/${owner}/${repo}/git/commits`, ghToken, {
+      method: 'POST',
+      body: JSON.stringify({
+        message: `feat(articles): publish "${finalArticleJson.title}"`,
+        tree: newTree.sha,
+        parents: [baseCommitSha],
+      }),
+    });
+
+    // Step 4: Create a unique branch
+    let branchName = `article/${slug}`;
+    try {
+      await githubFetch(`/repos/${owner}/${repo}/git/refs`, ghToken, {
+        method: 'POST',
+        body: JSON.stringify({
+          ref: `refs/heads/${branchName}`,
+          sha: newCommit.sha,
+        }),
+      });
+    } catch {
+      branchName = `article/${slug}-${Date.now().toString(36)}`;
+      await githubFetch(`/repos/${owner}/${repo}/git/refs`, ghToken, {
+        method: 'POST',
+        body: JSON.stringify({
+          ref: `refs/heads/${branchName}`,
+          sha: newCommit.sha,
+        }),
+      });
+    }
+
+    // Step 5: Open Pull Request
+    const prBody = [
+      `## New Article Submission`,
+      ``,
+      `- **Title:** ${finalArticleJson.title}`,
+      `- **Author:** ${finalArticleJson.author}`,
+      `- **Category:** ${finalArticleJson.category}`,
+      finalArticleJson.series ? `- **Series:** ${finalArticleJson.series}` : null,
+      `- **Date:** ${finalArticleJson.date}`,
+      `- **URL path:** \`/articles/${slug}\``,
+      ``,
+      `### Excerpt`,
+      `> ${finalArticleJson.excerpt}`,
+      ``,
+      `### Files added`,
+      ...files.map((f) => `- \`${f.path}\``),
+      ``,
+      `---`,
+      `Vercel will automatically deploy a **Preview URL** on this PR in ~1 minute. Review the live article at \`<preview-url>/articles/${slug}\`, then click **Merge pull request** to publish it to the main website.`,
+    ]
+      .filter((line) => line !== null)
+      .join('\n');
+
+    const pr = await githubFetch(`/repos/${owner}/${repo}/pulls`, ghToken, {
+      method: 'POST',
+      body: JSON.stringify({
+        title: `Article: ${finalArticleJson.title}`,
+        head: branchName,
+        base: baseBranch,
+        body: prBody,
+      }),
+    });
+
+    return {
+      status: 200,
+      json: {
+        prUrl: pr.html_url,
+        prNumber: pr.number,
+        branch: branchName,
+        slug,
+        filesCommitted: files.map((f) => f.path),
+      },
+    };
+  } catch (err) {
+    console.error('GitHub publish error:', err);
+    return {
+      status: 500,
+      json: { error: `GitHub publish failed: ${err.message}` },
+    };
+  }
+}
+
+// --- Main Vercel Serverless Handler -----------------------------------------
+export default async function handler(req, res) {
+  const origin = req.headers.origin;
+
+  if (isAllowedOrigin(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  }
+
+  if (req.method === 'OPTIONS') {
+    res.status(isAllowedOrigin(origin) ? 204 : 403).end();
+    return;
+  }
+
+  if (req.method !== 'POST') {
+    res.status(405).json({ error: 'Method not allowed' });
+    return;
+  }
+
+  if (origin && !isAllowedOrigin(origin)) {
+    res.status(403).json({ error: 'Forbidden origin' });
+    return;
+  }
+
+  const ip = clientIp(req);
+  if (checkLimit(hits, ip, 60_000, 30)) {
+    res.status(429).json({ error: 'Too many requests. Please wait a moment and try again.' });
+    return;
+  }
+
+  const body = parseBody(req);
+  const action = body.action;
+
+  // Lightweight configuration check (exposes no secret values)
+  if (action === 'status') {
+    res.status(200).json({
+      hasPassword: Boolean(process.env.PUBLISHER_PASSWORD),
+      hasGemini: Boolean(process.env.GEMINI_API_KEY),
+      hasGithub: Boolean(process.env.GITHUB_TOKEN),
+      repo: process.env.GITHUB_REPO || DEFAULT_GITHUB_REPO,
+      authenticated: verifyToken(getBearerToken(req)),
+    });
+    return;
+  }
+
+  // Passphrase login
+  if (action === 'login') {
+    if (!process.env.PUBLISHER_PASSWORD) {
+      res.status(500).json({
+        error: 'PUBLISHER_PASSWORD is not configured on the server yet.',
+      });
+      return;
+    }
+    if (verifyPassword(body.password)) {
+      res.status(200).json({ token: signToken() });
+      return;
+    }
+    if (checkLimit(authFailures, ip, 5 * 60_000, 10)) {
+      res.status(429).json({ error: 'Too many failed passphrase attempts. Try again in 5 minutes.' });
+      return;
+    }
+    res.status(401).json({ error: 'Incorrect team passphrase.' });
+    return;
+  }
+
+  // All remaining actions require a valid signed session token
+  if (!verifyToken(getBearerToken(req))) {
+    res.status(401).json({ error: 'Session expired or unauthorized. Please sign in again.' });
+    return;
+  }
+
+  let result;
+  switch (action) {
+    case 'parse':
+      result = await handleParse(body);
+      break;
+    case 'generate-cover':
+      result = await handleGenerateCover(body);
+      break;
+    case 'publish':
+      result = await handlePublish(body);
+      break;
+    default:
+      result = { status: 400, json: { error: `Unknown action: ${action}` } };
+  }
+
+  res.status(result.status).json(result.json);
+}

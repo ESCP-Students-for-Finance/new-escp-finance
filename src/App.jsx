@@ -14,6 +14,7 @@ const NewsPage = lazy(() => import('./pages/NewsPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
 const ResearchPage = lazy(() => import('./pages/ResearchPage'));
 const ResearchDetailPage = lazy(() => import('./pages/ResearchDetailPage'));
+const PublishArticlePage = lazy(() => import('./pages/PublishArticlePage'));
 
 function App() {
   return (
@@ -32,6 +33,7 @@ function App() {
             <Route path="/research/:slug" element={<ResearchDetailPage />} />
             <Route path="/news" element={<NewsPage />} />
             <Route path="/contact" element={<ContactPage />} />
+            <Route path="/publish" element={<PublishArticlePage />} />
           </Routes>
         </Suspense>
       </BrowserRouter>

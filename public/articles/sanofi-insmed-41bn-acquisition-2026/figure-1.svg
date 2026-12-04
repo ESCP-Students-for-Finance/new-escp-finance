@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" role="img" aria-labelledby="chart-title chart-desc">
+  <title id="chart-title">Sanofi-Insmed ranks among the largest recent healthcare deals</title>
+  <desc id="chart-desc">Horizontal bar chart comparing announced transaction values in US$ billions: BMS-Celgene 74.0, AbbVie-Allergan 63.0, Pfizer-Seagen 43.0, Medtronic-Covidien 42.9, Sanofi-Insmed 41.0 highlighted in orange, AstraZeneca-Alexion 39.0, Amgen-Horizon 27.8, Abbott-Exact Sciences 23.0.</desc>
+  <rect width="1200" height="600" fill="#FFFFFF" />
+
+  <!-- Title & Subtitle -->
+  <text x="280" y="54" font-family="Georgia, 'Times New Roman', serif" font-size="27" font-weight="700" fill="#111111">
+    Sanofi-Insmed ranks among the largest recent healthcare deals
+  </text>
+  <text x="280" y="84" font-family="Georgia, 'Times New Roman', serif" font-size="16" fill="#555555">
+    Sanofi-Insmed is highlighted in orange; other selected transactions are shown in navy.
+  </text>
+
+  <!-- Plot Area: x=280..952 (width=672 => 8.4px per $1bn), y=132..496 -->
+  <!-- Vertical gridlines at 0, 20, 40, 60, 80 -->
+  <g stroke="#E2E5E9" stroke-width="1">
+    <line x1="448" y1="132" x2="448" y2="496" />
+    <line x1="616" y1="132" x2="616" y2="496" />
+    <line x1="784" y1="132" x2="784" y2="496" />
+    <line x1="952" y1="132" x2="952" y2="496" />
+  </g>
+
+  <!-- Axes -->
+  <line x1="280" y1="132" x2="280" y2="496" stroke="#8C959F" stroke-width="1.2" />
+  <line x1="280" y1="496" x2="980" y2="496" stroke="#8C959F" stroke-width="1.2" />
+
+  <!-- X-axis ticks & labels -->
+  <g font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#222222" text-anchor="middle">
+    <line x1="280" y1="496" x2="280" y2="503" stroke="#555555" stroke-width="1.2" />
+    <text x="280" y="520">0</text>
+    <line x1="448" y1="496" x2="448" y2="503" stroke="#555555" stroke-width="1.2" />
+    <text x="448" y="520">20</text>
+    <line x1="616" y1="496" x2="616" y2="503" stroke="#555555" stroke-width="1.2" />
+    <text x="616" y="520">40</text>
+    <line x1="784" y1="496" x2="784" y2="503" stroke="#555555" stroke-width="1.2" />
+    <text x="784" y="520">60</text>
+    <line x1="952" y1="496" x2="952" y2="503" stroke="#555555" stroke-width="1.2" />
+    <text x="952" y="520">80</text>
+    <text x="620" y="548" font-size="17" fill="#111111">Announced transaction value (US$ billions)</text>
+  </g>
+
+  <!-- Bars & Labels (spacing 44px, bar height 25px) -->
+  <!-- 1. BMS-Celgene: 74.0 -> 621.6px -->
+  <g font-family="Georgia, 'Times New Roman', serif" font-size="15.5" fill="#1A1A1A">
+    <text x="268" y="167" text-anchor="end">BMS–Celgene</text>
+    <line x1="274" y1="162" x2="280" y2="162" stroke="#555555" stroke-width="1" />
+    <rect x="280" y="149" width="621.6" height="26" fill="#1E4E79" />
+    <text x="910" y="167" fill="#222222">US$ 74.0bn</text>
+
+    <!-- 2. AbbVie-Allergan: 63.0 -> 529.2px -->
+    <text x="268" y="211" text-anchor="end">AbbVie–Allergan</text>
+    <line x1="274" y1="206" x2="280" y2="206" stroke="#555555" stroke-width="1" />
+    <rect x="280" y="193" width="529.2" height="26" fill="#1E4E79" />
+    <text x="818" y="211" fill="#222222">US$ 63.0bn</text>
+
+    <!-- 3. Pfizer-Seagen: 43.0 -> 361.2px -->
+    <text x="268" y="255" text-anchor="end">Pfizer–Seagen</text>
+    <line x1="274" y1="250" x2="280" y2="250" stroke="#555555" stroke-width="1" />
+    <rect x="280" y="237" width="361.2" height="26" fill="#1E4E79" />
+    <text x="650" y="255" fill="#222222">US$ 43.0bn</text>
+
+    <!-- 4. Medtronic-Covidien: 42.9 -> 360.4px -->
+    <text x="268" y="299" text-anchor="end">Medtronic–Covidien</text>
+    <line x1="274" y1="294" x2="280" y2="294" stroke="#555555" stroke-width="1" />
+    <rect x="280" y="281" width="360.4" height="26" fill="#1E4E79" />
+    <text x="649" y="299" fill="#222222">US$ 42.9bn</text>
+
+    <!-- 5. Sanofi-Insmed: 41.0 -> 344.4px (Highlighted Orange) -->
+    <text x="268" y="343" text-anchor="end" font-weight="700">Sanofi–Insmed</text>
+    <line x1="274" y1="338" x2="280" y2="338" stroke="#555555" stroke-width="1" />
+    <rect x="280" y="325" width="344.4" height="26" fill="#EB7A23" />
+    <text x="633" y="343" font-weight="700" fill="#111111">US$ 41.0bn</text>
+
+    <!-- 6. AstraZeneca-Alexion: 39.0 -> 327.6px -->
+    <text x="268" y="387" text-anchor="end">AstraZeneca–Alexion</text>
+    <line x1="274" y1="382" x2="280" y2="382" stroke="#555555" stroke-width="1" />
+    <rect x="280" y="369" width="327.6" height="26" fill="#1E4E79" />
+    <text x="616" y="387" fill="#222222">US$ 39.0bn</text>
+
+    <!-- 7. Amgen-Horizon: 27.8 -> 233.5px -->
+    <text x="268" y="431" text-anchor="end">Amgen–Horizon</text>
+    <line x1="274" y1="426" x2="280" y2="426" stroke="#555555" stroke-width="1" />
+    <rect x="280" y="413" width="233.5" height="26" fill="#1E4E79" />
+    <text x="522" y="431" fill="#222222">US$ 27.8bn</text>
+
+    <!-- 8. Abbott-Exact Sciences: 23.0 -> 193.2px -->
+    <text x="268" y="475" text-anchor="end">Abbott–Exact Sciences</text>
+    <line x1="274" y1="470" x2="280" y2="470" stroke="#555555" stroke-width="1" />
+    <rect x="280" y="457" width="193.2" height="26" fill="#1E4E79" />
+    <text x="482" y="475" fill="#222222">US$ 23.0bn</text>
+  </g>
+
+  <!-- Footer Source -->
+  <text x="24" y="584" font-family="Georgia, 'Times New Roman', serif" font-size="13" fill="#666666">
+    Source: Reuters factbox and company announcements. Values are as reported and are not perfectly like-for-like: sources use equity value, enterprise value, or maximum consideration.
+  </text>
+</svg>
