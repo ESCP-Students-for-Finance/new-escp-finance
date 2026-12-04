@@ -43,6 +43,14 @@ const DEFAULT_GITHUB_REPO = 'ESCP-Students-for-Finance/new-escp-finance';
 const DEFAULT_BASE_BRANCH = 'main';
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 const MAX_TEXT_LENGTH = 120_000;
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB max per uploaded image
+const MAX_FIGURES = 10;
+const MAX_BLOCKS = 120;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const MAX_LOGIN_FAILURES = 5;
+const ALLOWED_BLOCK_TYPES = new Set([
+  'lead', 'heading', 'paragraph', 'table', 'figure', 'quote', 'stats', 'progress', 'byline', 'references',
+]);
 
 // --- Origin allowlist -------------------------------------------------------
 const allowedOrigins = () => {
@@ -70,14 +78,25 @@ const clientIp = (req) =>
   req.socket?.remoteAddress ||
   'unknown';
 
-const checkLimit = (store, key, windowMs, max) => {
+const isRateLimited = (store, key, windowMs, max) => {
+  const now = Date.now();
+  const recent = (store.get(key) || []).filter((t) => now - t < windowMs);
+  if (recent.length === 0) store.delete(key);
+  else store.set(key, recent);
+  return recent.length >= max;
+};
+
+const recordHit = (store, key, windowMs) => {
   const now = Date.now();
   const recent = (store.get(key) || []).filter((t) => now - t < windowMs);
   recent.push(now);
   store.set(key, recent);
   if (store.size > 5000) store.clear();
-  return recent.length > max;
+  return recent.length;
 };
+
+const checkLimit = (store, key, windowMs, max) =>
+  recordHit(store, key, windowMs) > max;
 
 // --- Passphrase & Stateless HMAC Session Token ------------------------------
 const sha256 = (value) => crypto.createHash('sha256').update(String(value)).digest();
@@ -88,25 +107,29 @@ const verifyPassword = (candidate) => {
   return crypto.timingSafeEqual(sha256(candidate), sha256(expected));
 };
 
-const getSigningSecret = () =>
-  process.env.PUBLISHER_SESSION_SECRET || process.env.PUBLISHER_PASSWORD || '';
+// Domain-separated HMAC signing key so the raw password is never used directly as the HMAC key
+const getSigningKey = () => {
+  const raw = process.env.PUBLISHER_SESSION_SECRET || process.env.PUBLISHER_PASSWORD || '';
+  if (!raw) return null;
+  return crypto.createHash('sha256').update(`escp-publisher-session-v1:${raw}`).digest();
+};
 
 const signToken = () => {
-  const secret = getSigningSecret();
+  const key = getSigningKey();
   const payload = Buffer.from(
     JSON.stringify({ exp: Date.now() + SESSION_TTL_MS, v: 1 })
   ).toString('base64url');
-  const sig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+  const sig = crypto.createHmac('sha256', key).update(payload).digest('base64url');
   return `${payload}.${sig}`;
 };
 
 const verifyToken = (token) => {
-  const secret = getSigningSecret();
-  if (!secret || typeof token !== 'string') return false;
+  const key = getSigningKey();
+  if (!key || typeof token !== 'string') return false;
   const parts = token.split('.');
   if (parts.length !== 2) return false;
   const [payload, sig] = parts;
-  const expectedSig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+  const expectedSig = crypto.createHmac('sha256', key).update(payload).digest('base64url');
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expectedSig);
   if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
@@ -114,7 +137,7 @@ const verifyToken = (token) => {
   }
   try {
     const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return typeof parsed.exp === 'number' && parsed.exp > Date.now();
+    return parsed.v === 1 && typeof parsed.exp === 'number' && parsed.exp > Date.now();
   } catch {
     return false;
   }
@@ -782,15 +805,48 @@ async function githubFetch(path, token, options = {}) {
   return data;
 }
 
+// Validate raster image magic bytes (PNG, JPEG, WebP, AVIF) to prevent smuggling HTML/SVG/JS as images
+const hasValidImageMagicBytes = (buf) => {
+  if (!buf || buf.length < 12) return false;
+  // PNG: 89 50 4E 47
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return true;
+  // JPEG: FF D8 FF
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return true;
+  // WebP: RIFF....WEBP
+  if (buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP') return true;
+  // AVIF / HEIF: ....ftyp
+  if (buf.subarray(4, 8).toString('ascii') === 'ftyp') return true;
+  return false;
+};
+
 const stripDataUrl = (input) => {
-  if (typeof input !== 'string') return { base64: '', ext: 'png' };
-  const match = input.match(/^data:image\/([a-zA-Z0-9+.-]+);base64,(.+)$/);
-  if (match) {
-    const rawExt = match[1].toLowerCase().replace('jpeg', 'jpg').replace('svg+xml', 'svg');
-    const safeExt = ['png', 'jpg', 'webp', 'avif'].includes(rawExt) ? rawExt : 'png';
-    return { base64: match[2], ext: safeExt };
+  if (typeof input !== 'string') return { base64: '', ext: '', error: 'Missing image data.' };
+  const match = input.match(/^data:image\/(png|jpeg|jpg|webp|avif);base64,([A-Za-z0-9+/=\s]+)$/i);
+  if (!match) {
+    return { base64: '', ext: '', error: 'Only PNG, JPEG, WebP, or AVIF images are allowed.' };
   }
-  return { base64: input, ext: 'png' };
+  const ext = match[1].toLowerCase().replace('jpeg', 'jpg');
+  const base64 = match[2].replace(/\s+/g, '');
+  const buf = Buffer.from(base64, 'base64');
+  if (buf.length > MAX_IMAGE_BYTES) {
+    return { base64: '', ext: '', error: 'Image exceeds the 2 MB size limit.' };
+  }
+  if (!hasValidImageMagicBytes(buf)) {
+    return { base64: '', ext: '', error: 'File contents do not match a valid raster image.' };
+  }
+  return { base64, ext, error: null };
+};
+
+const sanitizeReferenceUrl = (raw) => {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return '';
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : '';
+  } catch {
+    return '';
+  }
 };
 
 const safeFilename = (name, fallback) => {
@@ -835,54 +891,99 @@ async function handlePublish(body) {
     return { status: 400, json: { error: 'Article must include title, excerpt, author, and at least one content block.' } };
   }
 
+  if (article.blocks.length > MAX_BLOCKS) {
+    return { status: 400, json: { error: `Article exceeds maximum of ${MAX_BLOCKS} sections.` } };
+  }
+
   // Prepare files to commit
   const files = [];
 
   // 1. Cover image
-  let coverPublicPath = article.image || '';
+  let coverPublicPath = '';
   if (body.coverImageDataUrl) {
-    const { base64, ext } = stripDataUrl(body.coverImageDataUrl);
-    if (!base64) {
-      return { status: 400, json: { error: 'Invalid cover image data.' } };
+    const { base64, ext, error } = stripDataUrl(body.coverImageDataUrl);
+    if (error || !base64) {
+      return { status: 400, json: { error: error || 'Invalid cover image data.' } };
     }
     const coverRepoPath = `public/articles/${slug}/cover.${ext}`;
     coverPublicPath = `/articles/${slug}/cover.${ext}`;
     files.push({ path: coverRepoPath, content: base64, encoding: 'base64' });
-  } else if (!coverPublicPath) {
+  } else {
     return { status: 400, json: { error: 'Please generate or upload a cover image before publishing.' } };
   }
 
   // 2. Embedded figures (map figureIndex or dataUrl -> public/articles/<slug>/figure-N.<ext>)
-  const figureInputs = Array.isArray(body.figures) ? body.figures : [];
+  const figureInputs = Array.isArray(body.figures) ? body.figures.slice(0, MAX_FIGURES) : [];
   const figurePathByIndex = new Map();
 
-  figureInputs.forEach((fig, idx) => {
-    if (!fig?.dataUrl) return;
-    const { base64, ext } = stripDataUrl(fig.dataUrl);
-    if (!base64) return;
+  for (let idx = 0; idx < figureInputs.length; idx++) {
+    const fig = figureInputs[idx];
+    if (!fig?.dataUrl) continue;
+    const { base64, ext, error } = stripDataUrl(fig.dataUrl);
+    if (error || !base64) {
+      return { status: 400, json: { error: `Invalid chart image #${idx + 1}: ${error}` } };
+    }
     const figNum = fig.figureIndex || idx + 1;
     const filename = safeFilename(fig.filename, `figure-${figNum}.${ext}`).replace(/\.[a-z0-9]+$/i, '') + `.${ext}`;
     const repoPath = `public/articles/${slug}/${filename}`;
     const publicPath = `/articles/${slug}/${filename}`;
     files.push({ path: repoPath, content: base64, encoding: 'base64' });
     figurePathByIndex.set(figNum, publicPath);
-  });
+  }
 
-  // Normalize blocks so no inline base64 data URLs leak into the JSON file
-  const normalizedBlocks = article.blocks.map((block, idx) => {
-    if (block.type !== 'figure') return block;
-    let src = block.src || '';
-    if (block.figureIndex && figurePathByIndex.has(block.figureIndex)) {
-      src = figurePathByIndex.get(block.figureIndex);
-    } else if (typeof src === 'string' && src.startsWith('data:image/')) {
-      const { base64, ext } = stripDataUrl(src);
-      const repoPath = `public/articles/${slug}/inline-${idx + 1}.${ext}`;
-      src = `/articles/${slug}/inline-${idx + 1}.${ext}`;
-      files.push({ path: repoPath, content: base64, encoding: 'base64' });
+  // Normalize & strictly sanitize blocks (allowlist types, safe URLs, local figure paths only)
+  const normalizedBlocks = [];
+  for (let idx = 0; idx < article.blocks.length; idx++) {
+    const block = article.blocks[idx];
+    if (!block || typeof block !== 'object' || !ALLOWED_BLOCK_TYPES.has(block.type)) continue;
+
+    if (block.type === 'figure') {
+      let src = '';
+      if (block.figureIndex && figurePathByIndex.has(block.figureIndex)) {
+        src = figurePathByIndex.get(block.figureIndex);
+      } else if (typeof block.src === 'string' && block.src.startsWith('data:image/')) {
+        const { base64, ext, error } = stripDataUrl(block.src);
+        if (error || !base64) {
+          return { status: 400, json: { error: `Invalid inline image: ${error}` } };
+        }
+        const repoPath = `public/articles/${slug}/inline-${idx + 1}.${ext}`;
+        src = `/articles/${slug}/inline-${idx + 1}.${ext}`;
+        files.push({ path: repoPath, content: base64, encoding: 'base64' });
+      } else if (typeof block.src === 'string' && block.src.startsWith(`/articles/${slug}/`)) {
+        src = block.src;
+      }
+      if (!src) continue;
+      normalizedBlocks.push({
+        type: 'figure',
+        src,
+        alt: String(block.alt || '').slice(0, 300),
+        caption: String(block.caption || '').slice(0, 500),
+        source: String(block.source || '').slice(0, 500),
+      });
+      continue;
     }
-    const { figureIndex: _fi, ...rest } = block;
-    return { ...rest, src };
-  });
+
+    if (block.type === 'references') {
+      const safeItems = (Array.isArray(block.items) ? block.items : [])
+        .map((item) => {
+          const rawUrl = typeof item === 'string' ? item : item?.url;
+          const url = sanitizeReferenceUrl(rawUrl);
+          const label = String((typeof item === 'string' ? item : item?.label) || url).trim().slice(0, 300);
+          return url || label ? { url, label } : null;
+        })
+        .filter(Boolean);
+      if (safeItems.length > 0) {
+        normalizedBlocks.push({
+          type: 'references',
+          heading: String(block.heading || 'Sources').slice(0, 80),
+          items: safeItems,
+        });
+      }
+      continue;
+    }
+
+    normalizedBlocks.push(block);
+  }
 
   const finalArticleJson = {
     slug,
@@ -1047,6 +1148,8 @@ async function handlePublish(body) {
 // --- Main Vercel Serverless Handler -----------------------------------------
 export default async function handler(req, res) {
   const origin = req.headers.origin;
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
 
   if (isAllowedOrigin(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
@@ -1079,38 +1182,32 @@ export default async function handler(req, res) {
   const body = parseBody(req);
   const action = body.action;
 
-  // Lightweight configuration check (exposes no secret values)
+  // Minimal session check — never leak internal provider inventory or repo names to unauthenticated callers
   if (action === 'status') {
     res.status(200).json({
-      hasPassword: Boolean(process.env.PUBLISHER_PASSWORD),
-      hasCloudflare: Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN),
-      hasGemini: Boolean(process.env.GEMINI_API_KEY),
-      hasGroq: Boolean(process.env.GROQ_API_KEY),
-      hasHuggingFace: Boolean(process.env.HF_TOKEN),
-      hasGithub: Boolean(process.env.GITHUB_TOKEN2 || process.env.GITHUB_VERCEL2 || process.env.GITHUB_TOKEN),
-      repo: process.env.GITHUB_REPO || DEFAULT_GITHUB_REPO,
       authenticated: verifyToken(getBearerToken(req)),
     });
     return;
   }
 
-  // Passphrase login
+  // Passphrase login with pre-check lockout & brute-force delay
   if (action === 'login') {
     if (!process.env.PUBLISHER_PASSWORD) {
-      res.status(500).json({
-        error: 'PUBLISHER_PASSWORD is not configured on the server yet.',
-      });
+      res.status(503).json({ error: 'Publisher sign-in is not configured.' });
+      return;
+    }
+    if (isRateLimited(authFailures, ip, LOGIN_WINDOW_MS, MAX_LOGIN_FAILURES)) {
+      res.status(429).json({ error: 'Too many failed attempts. Please wait 15 minutes and try again.' });
       return;
     }
     if (verifyPassword(body.password)) {
+      authFailures.delete(ip);
       res.status(200).json({ token: signToken() });
       return;
     }
-    if (checkLimit(authFailures, ip, 5 * 60_000, 10)) {
-      res.status(429).json({ error: 'Too many failed passphrase attempts. Try again in 5 minutes.' });
-      return;
-    }
-    res.status(401).json({ error: 'Incorrect team passphrase.' });
+    recordHit(authFailures, ip, LOGIN_WINDOW_MS);
+    await sleep(350);
+    res.status(401).json({ error: 'Incorrect password.' });
     return;
   }
 
