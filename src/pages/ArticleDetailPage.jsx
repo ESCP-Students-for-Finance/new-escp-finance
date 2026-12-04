@@ -188,7 +188,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.anthropic.com/news/anthropic-prices-initial-public-offering
+            Anthropic Prices Initial Public Offering (anthropic.com) ↗
           </a>
         </li>
         <li>
@@ -198,7 +198,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.anthropic.com/news/ipo-close
+            Anthropic — IPO Close (anthropic.com) ↗
           </a>
         </li>
         <li>
@@ -208,7 +208,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.reuters.com/legal/transactional/anthropic-prices-blockbuster-ipo-83-share-source-says-2026-11-18/
+            Reuters — Anthropic Prices Blockbuster IPO 83 Share Source Says (reuters.com) ↗
           </a>
         </li>
         <li>
@@ -218,7 +218,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://finance.yahoo.com/technology/live/anthropic-ipo-live-anthropic-stock-drops-after-first-day-of-trading-143300513.html
+            Yahoo Finance — Anthropic IPO Live Anthropic Stock Drops After First Day of Trading (finance.yahoo.com) ↗
           </a>
         </li>
         <li>
@@ -228,7 +228,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.wsj.com/finance/stocks/anthropics-ipo-bust-punctuates-4-trillion-ai-wipeout-on-wall-street-f1f1ec90
+            The Wall Street Journal — Anthropic's IPO Bust Punctuates 4 Trillion AI Wipeout on Wall Street (wsj.com) ↗
           </a>
         </li>
         <li>
@@ -238,7 +238,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.nbcnews.com/business/markets/anthropic-shares-markets-selloff-nasdaq-rcna610394
+            NBC News — Anthropic Shares Markets Selloff Nasdaq (nbcnews.com) ↗
           </a>
         </li>
         <li>
@@ -248,7 +248,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.investing.com/news/stock-market-news/wall-street-ends-sharply-lower-asanthropics-debut-fails-to-revive-ai-fervor-5040108
+            Investing.com — Wall Street Ends Sharply Lower Asanthropics Debut Fails to Revive AI Fervor (investing.com) ↗
           </a>
         </li>
         <li>
@@ -258,7 +258,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://fortune.com/2026/11/20/anthropic-stock-teeters-close-to-ipo-price-in-second-day-of-trading/
+            Fortune — Anthropic Stock Teeters Close to IPO Price in Second Day of Trading (fortune.com) ↗
           </a>
         </li>
         <li>
@@ -268,7 +268,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.theguardian.com/business/2026/nov/20/global-stock-markets-slump-anthropic-ipo-ai-sell-off
+            The Guardian — Global Stock Markets Slump Anthropic IPO AI Sell Off (theguardian.com) ↗
           </a>
         </li>
         <li>
@@ -278,7 +278,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://apnews.com/article/b6a74b8949021207dc162fcc876c4649
+            Associated Press — Article (apnews.com) ↗
           </a>
         </li>
         <li>
@@ -288,7 +288,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm
+            SEC EDGAR — Regulatory Filing (sec.gov) ↗
           </a>
         </li>
         <li>
@@ -298,7 +298,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.sec.gov/Archives/edgar/data/2130357/000162828026067168/anthropicpbc-sx1.htm
+            SEC EDGAR — Regulatory Filing (sec.gov) ↗
           </a>
         </li>
         <li>
@@ -308,7 +308,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.anthropic.com/company
+            Anthropic — Company (anthropic.com) ↗
           </a>
         </li>
         <li>
@@ -318,7 +318,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://ipo.anthropic.com/documents/us/factsheet.pdf
+            Anthropic — Factsheet (PDF) (ipo.anthropic.com) ↗
           </a>
         </li>
         <li>
@@ -328,7 +328,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://kessler-prod.reta52d8.eas.morningstar.com/business/insights/research/anthropic-ipo-analysis
+            Morningstar — Anthropic IPO Analysis (kessler-prod.reta52d8.eas.morningstar.com) ↗
           </a>
         </li>
         <li>
@@ -338,7 +338,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.stockanalysis.com/stocks/ant/ratings/
+            Stockanalysis — Ratings (stockanalysis.com) ↗
           </a>
         </li>
         <li>
@@ -348,7 +348,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://openai.com/index/openai-submits-confidential-s-1/
+            Openai Submits Confidential S-1 (openai.com) ↗
           </a>
         </li>
         <li>
@@ -358,7 +358,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.investing.com/news/stock-market-news/openai-ready-to-ipo-in-2027-now-counts-majority-of-sales-from-enterprises-brockman-says-5002023
+            Investing.com — Openai Ready to IPO in 2027 Now Counts Majority of Sales from Enterprises Brockman Says (investing.com) ↗
           </a>
         </li>
         <li>
@@ -368,7 +368,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.investing.com/news/stock-market-news/openais-altman-wont-do-ipo-this-year-calls-ai-extinction-risk-unacceptable-4898788
+            Investing.com — Openais Altman Wont Do IPO This Year Calls AI Extinction Risk Unacceptable (investing.com) ↗
           </a>
         </li>
         <li>
@@ -378,7 +378,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.investing.com/news/stock-market-news/musks-spacex-prices-record-75-billion-ipo-at-135-a-share-4738207
+            Investing.com — Musks Spacex Prices Record 75 Billion IPO at 135 a Share (investing.com) ↗
           </a>
         </li>
       </ul>
@@ -677,7 +677,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.ft.com/content/1397e2f4-d7f5-4cbb-a4d9-04ecf661d1aa
+            Financial Times — Market & Deal Coverage (ft.com) ↗
           </a>
         </li>
         <li>
@@ -687,7 +687,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.bbc.com/news/articles/ckgel338xql3o
+            BBC News — Ckgel338xql3o (bbc.com) ↗
           </a>
         </li>
         <li>
@@ -697,7 +697,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.cnbc.com/2026/11/10/jensen-huang-nvidia-china-ties.html
+            CNBC — Jensen Huang NVIDIA China Ties (cnbc.com) ↗
           </a>
         </li>
         <li>
@@ -707,7 +707,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://edition.cnn.com/2026/11/08/business/nvidia-investigation-ceo-jensen-huang
+            Cnn — NVIDIA Investigation CEO Jensen Huang (edition.cnn.com) ↗
           </a>
         </li>
         <li>
@@ -717,7 +717,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.reuters.com/world/china/nvidia-ceos-affair-aided-75-billion-chip-shipments-china-information-reports-2026-11-10/
+            Reuters — NVIDIA Ceos Affair Aided 75 Billion Chip Shipments China Information Reports (reuters.com) ↗
           </a>
         </li>
         <li>
@@ -727,7 +727,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://investor.nvidia.com/news/press-release-details/2026/Statement-from-NVIDIA-Board-of-Directors/default.aspx
+            NVIDIA — Statement from NVIDIA Board of Directors (investor.nvidia.com) ↗
           </a>
         </li>
         <li>
@@ -737,7 +737,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://nvidianews.nvidia.com/bios/jensen-huang
+            NVIDIA Newsroom — Jensen Huang (nvidianews.nvidia.com) ↗
           </a>
         </li>
         <li>
@@ -747,7 +747,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.investing.com/news/stock-market-news/explainerwhat-we-know-about-nvidias-probe-into-ceo-jensen-huang-5010580
+            Investing.com — Explainerwhat We Know About Nvidias Probe into CEO Jensen Huang (investing.com) ↗
           </a>
         </li>
         <li>
@@ -757,7 +757,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.investing.com/news/stock-market-news/nvidia-ceo-huang-sued-over-disclosures-related-to-suspected-chinese-spy-5013619
+            Investing.com — NVIDIA CEO Huang Sued over Disclosures Related to Suspected Chinese Spy (investing.com) ↗
           </a>
         </li>
         <li>
@@ -767,7 +767,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.theinformation.com/articles/jensen-huangs-yearslong-ties-alice-huang-enabled-nvidia-chip-sales-china
+            The Information — Jensen Huangs Yearslong Ties Alice Huang Enabled NVIDIA Chip Sales China (theinformation.com) ↗
           </a>
         </li>
         <li>
@@ -777,7 +777,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.channelnewsasia.com/world/nvidia-alice-huang-spying-jensen-6535566
+            Channelnewsasia — NVIDIA Alice Huang Spying Jensen (channelnewsasia.com) ↗
           </a>
         </li>
         <li>
@@ -787,7 +787,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://live.euronext.com/en/financial-news/factbox-what-we-know-about-megaspeed-singapore-based-customer-nvidia
+            Euronext — Factbox: What We Know About Megaspeed Singapore Based Customer NVIDIA (live.euronext.com) ↗
           </a>
         </li>
         <li>
@@ -797,7 +797,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://s201.q4cdn.com/141608511/files/doc_financials/2026/ar/2026-annual-report-web-Hyperlinks.pdf
+            Q4cdn — 2026 Annual Report Web Hyperlinks (PDF) (s201.q4cdn.com) ↗
           </a>
         </li>
         <li>
@@ -807,7 +807,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://finance.yahoo.com/quote/NVDA/history/
+            Yahoo Finance — History (finance.yahoo.com) ↗
           </a>
         </li>
         <li>
@@ -817,7 +817,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.investing.com/news/stock-market-news/factboxscandalhit-companies-which-went-after-executive-compensation-3255957
+            Investing.com — Factbox: Scandalhit Companies Which Went After Executive Compensation (investing.com) ↗
           </a>
         </li>
         <li>
@@ -827,7 +827,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://apnews.com/article/e8ba4279a0148c1cf13acba4ea97a1c8
+            Associated Press — Article (apnews.com) ↗
           </a>
         </li>
       </ul>
@@ -1316,7 +1316,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://home.treasury.gov/news/press-releases/sb0657/
+            U.S. Treasury — Sb0657 (home.treasury.gov) ↗
           </a>
         </li>
         <li>
@@ -1326,7 +1326,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://investor.bankofamerica.com/regulatory-and-other-filings/select-sec-filings/content/0000070858-26-000481/bac09302026ex991.htm
+            Bank of America — Bac09302026ex991 (investor.bankofamerica.com) ↗
           </a>
         </li>
         <li>
@@ -1336,7 +1336,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.sec.gov/Archives/edgar/data/19617/000162828026065582/a3q26erfexhibit991narrative.htm
+            SEC EDGAR — Regulatory Filing (sec.gov) ↗
           </a>
         </li>
         <li>
@@ -1346,7 +1346,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.sec.gov/Archives/edgar/data/72971/000007297126000318/wfc3qer10-13x26ex991xrelea.htm
+            SEC EDGAR — Regulatory Filing (sec.gov) ↗
           </a>
         </li>
         <li>
@@ -1356,7 +1356,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.citigroup.com/rcs/citigpa/storage/public/Earnings/Q32026/2026prqtr3rslt.pdf
+            Citigroup — 2026prqtr3rslt (PDF) (citigroup.com) ↗
           </a>
         </li>
         <li>
@@ -1366,7 +1366,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.goldmansachs.com/pressroom/press-releases/2026/2026-10-13-q3-results
+            Goldman Sachs — Q3 Results (goldmansachs.com) ↗
           </a>
         </li>
         <li>
@@ -1376,7 +1376,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.fincen.gov/resources/statutes-and-regulations/bank-secrecy-act
+            Fincen — Bank Secrecy Act (fincen.gov) ↗
           </a>
         </li>
         <li>
@@ -1386,7 +1386,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://bsaaml.ffiec.gov/manual/AssessingComplianceWithBSARegulatoryRequirements/02
+            Ffiec — Assessingcompliancewithbsaregulatoryrequirements (bsaaml.ffiec.gov) ↗
           </a>
         </li>
         <li>
@@ -1396,7 +1396,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://bsaaml.ffiec.gov/manual/AssessingComplianceWithBSARegulatoryRequirements/04
+            Ffiec — Assessingcompliancewithbsaregulatoryrequirements (bsaaml.ffiec.gov) ↗
           </a>
         </li>
         <li>
@@ -1406,7 +1406,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.law.cornell.edu/uscode/text/18/1956
+            Cornell — Text (law.cornell.edu) ↗
           </a>
         </li>
         <li>
@@ -1416,7 +1416,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.justice.gov/archives/opa/pr/bank-america-pay-1665-billion-historic-justice-department-settlement-financial-fraud-leading
+            Justice — Bank America Pay 1665 Billion Historic Justice Department Settlement Financial Fraud Leading (justice.gov) ↗
           </a>
         </li>
         <li>
@@ -1426,7 +1426,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.justice.gov/criminal/case/united-states-america-v-td-bank-na
+            Justice — United States America V Td Bank Na (justice.gov) ↗
           </a>
         </li>
         <li>
@@ -1436,7 +1436,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.theguardian.com/business/2026/oct/14/bank-of-america-fined-money-laundering
+            The Guardian — Bank of America Fined Money Laundering (theguardian.com) ↗
           </a>
         </li>
         <li>
@@ -1446,7 +1446,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.pbs.org/newshour/economy/u-s-hits-bank-of-america-with-1-2-billion-fine-saying-it-violated-money-laundering-and-sanctions-laws
+            Pbs — U S Hits Bank of America with 1 2 Billion Fine Saying It Violated Money Laundering and Sanctions Laws (pbs.org) ↗
           </a>
         </li>
         <li>
@@ -1456,7 +1456,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://edition.cnn.com/2026/10/13/investing/bank-of-america-billion-dollar-fine
+            Cnn — Bank of America Billion Dollar Fine (edition.cnn.com) ↗
           </a>
         </li>
         <li>
@@ -1466,7 +1466,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.reuters.com/legal/legalindustry/bofa-fined-12-billion-by-us-government-failing-police-suspicious-activity-2026-10-13/
+            Reuters — BOFA Fined 12 Billion by US Government Failing Police Suspicious Activity (reuters.com) ↗
           </a>
         </li>
         <li>
@@ -1476,7 +1476,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.bbc.com/news/articles/cm3wvxy6n3z8o
+            BBC News — Cm3wvxy6n3z8o (bbc.com) ↗
           </a>
         </li>
         <li>
@@ -1486,7 +1486,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline break-all"
           >
-            https://www.nbcnews.com/business/corporations/bank-america-sanctions-violations-penalty-rcna603251
+            NBC News — Bank America Sanctions Violations Penalty (nbcnews.com) ↗
           </a>
         </li>
       </ul>
@@ -1729,7 +1729,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.anthropic.com/news/confidential-draft-s1-sec
+            Anthropic — Confidential Draft S1 SEC (anthropic.com) ↗
           </a>
         </li>
         <li>
@@ -1739,7 +1739,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.anthropic.com/news/anthropic-raises-30-billion-series-g-funding-380-billion-post-money-valuation
+            Anthropic Raises 30 Billion Series G Funding 380 Billion Post Money Valuation (anthropic.com) ↗
           </a>
         </li>
         <li>
@@ -1749,7 +1749,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.anthropic.com/news/series-h
+            Anthropic — Series H (anthropic.com) ↗
           </a>
         </li>
         <li>
@@ -1759,7 +1759,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.reuters.com/business/finance/anthropics-ipo-prospectus-shows-sweeping-ai-vision-surging-costs-2026-09-28/
+            Reuters — Anthropic's IPO Prospectus Shows Sweeping AI Vision Surging Costs (reuters.com) ↗
           </a>
         </li>
         <li>
@@ -1769,7 +1769,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.reuters.com/business/anthropics-518-billion-ai-buildout-hinges-largely-deals-that-cannot-be-canceled-2026-09-29/
+            Reuters — Anthropic's 518 Billion AI Buildout Hinges Largely Deals That Cannot Be Canceled (reuters.com) ↗
           </a>
         </li>
         <li>
@@ -1779,7 +1779,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.reuters.com/world/anthropic-ipo-prospectus-lays-bare-deep-dependence-big-tech-partners-2026-09-29/
+            Reuters — Anthropic IPO Prospectus Lays Bare Deep Dependence Big Tech Partners (reuters.com) ↗
           </a>
         </li>
         <li>
@@ -1789,7 +1789,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.reuters.com/legal/transactional/anthropic-leaders-control-ai-lab-via-founder-llc-promote-public-good-over-market-2026-09-29/
+            Reuters — Anthropic Leaders Control AI Lab Via Founder Llc Promote Public Good over Market (reuters.com) ↗
           </a>
         </li>
         <li>
@@ -1799,7 +1799,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.bloomberg.com/news/articles/2026-10-01/anthropic-is-said-to-plan-pre-ipo-investor-day-as-listing-nears
+            Bloomberg — Anthropic Is Said to Plan Pre IPO Investor Day as Listing Nears (bloomberg.com) ↗
           </a>
         </li>
         <li>
@@ -1809,7 +1809,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.bloomberg.com/news/articles/2026-10-01/anthropic-said-to-target-mega-ipo-before-thanksgiving-holiday
+            Bloomberg — Anthropic Said to Target Mega IPO Before Thanksgiving Holiday (bloomberg.com) ↗
           </a>
         </li>
         <li>
@@ -1819,7 +1819,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.ft.com/content/b8924d77-364b-46c1-b783-5db73a91f351?syn-25a6b1a6=1
+            Financial Times — Market & Deal Coverage (ft.com) ↗
           </a>
         </li>
       </ul>
@@ -1984,7 +1984,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.bper.it/en/media/press-releases/2025/bper-launches-offer-for-banca-popolare-di-sondrio
+            BPER Banca — BPER Launches Offer for Banca Popolare Di Sondrio (bper.it) ↗
           </a>
         </li>
 
@@ -1995,7 +1995,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.bper.it/en/media/press-releases/2025/approval-of-merger-by-absorption-of-banca-popolare-di-sondrio
+            BPER Banca — Approval of Merger by Absorption of Banca Popolare Di Sondrio (bper.it) ↗
           </a>
         </li>
 
@@ -2006,7 +2006,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.bper.it/en/media/press-releases/2026/merger-effective-banca-popolare-di-sondrio
+            BPER Banca — Merger Effective Banca Popolare Di Sondrio (bper.it) ↗
           </a>
         </li>
 
@@ -2017,7 +2017,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.bancaditalia.it/pubblicazioni/proiezioni-macroeconomiche/2026-aprile/index.html
+            Banca d'Italia — 2026 Aprile (bancaditalia.it) ↗
           </a>
         </li>
 
@@ -2028,7 +2028,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.teleborsa.it/News/2026/04/13/bper-fusione-con-popolare-di-sondrio-efficace-dal-20-aprile-13.html
+            Teleborsa — BPER Fusione Con Popolare Di Sondrio Efficace Dal 20 Aprile 13 (teleborsa.it) ↗
           </a>
         </li>
 
@@ -2039,7 +2039,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.bankingsupervision.europa.eu/press/pr/date/2025/html/ecb.pr2500xx~bper-sondrio.en.html
+            ECB Banking Supervision — Ecb.pr2500xx~bper Sondrio.en (bankingsupervision.europa.eu) ↗
           </a>
         </li>
 
@@ -2050,7 +2050,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.imf.org/en/Publications/WEO/Issues/2026/04/01/world-economic-outlook-april-2026
+            International Monetary Fund (IMF) — World Economic Outlook April 2026 (imf.org) ↗
           </a>
         </li>
 
@@ -2061,7 +2061,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.milanofinanza.it/news/bper-sondrio-fusione-approvata-202511051234567890
+            Milano Finanza — BPER Sondrio Fusione Approvata (milanofinanza.it) ↗
           </a>
         </li>
 
@@ -2072,7 +2072,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.retailbankerinternational.com/news/bper-raises-offer-for-popolare-di-sondrio/
+            Retail Banker International — BPER Raises Offer for Popolare Di Sondrio (retailbankerinternational.com) ↗
           </a>
         </li>
 
@@ -2083,7 +2083,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.soldionline.it/notizie/azioni-italia/bper-banca-fusione-popolare-sondrio
+            SoldiOnline — BPER Banca Fusione Popolare Sondrio (soldionline.it) ↗
           </a>
         </li>
       </ul>
@@ -2213,7 +2213,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://global.morningstar.com/en-eu/stocks/leonardo-shares-are-up-17-2026-is-this-italian-defense-stock-buy
+          Morningstar — Leonardo Shares Are up 17 2026 Is This Italian Defense Stock Buy (global.morningstar.com) ↗
         </a>
       </li>
       <li>
@@ -2223,7 +2223,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://www.ft.com/content/e79cb966-7a87-4d9b-8e24-f90e8642ba3a
+          Financial Times — Market & Deal Coverage (ft.com) ↗
         </a>
       </li>
       <li>
@@ -2233,7 +2233,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://www.nato.int/en/what-we-do/introduction-to-nato/defence-expenditures-and-natos-5-commitment
+          NATO — Defence Expenditures and Natos 5 Commitment (nato.int) ↗
         </a>
       </li>
       <li>
@@ -2243,7 +2243,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://commission.europa.eu/topics/defence/future-european-defence_en
+          European Union — Future European Defence En (commission.europa.eu) ↗
         </a>
       </li>
       <li>
@@ -2253,7 +2253,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://www.investing.com/news/stock-market-news/leonardo-sees-strong-growth-in-2026-proposes-063-euroshare-dividend-4556090
+          Investing.com — Leonardo Sees Strong Growth in 2026 Proposes 063 Euroshare Dividend (investing.com) ↗
         </a>
       </li>
       <li>
@@ -2263,7 +2263,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://www.ivecogroup.com/media/corporate_press_releases/2026/march/iveco_group_transfers_its_defence_business_to_leonardo_to_create_a_european_champion_in_the_defence_segment
+          Ivecogroup — Iveco Group Transfers Its Defence Business to Leonardo to Create a European Champion in the Defence Segment (ivecogroup.com) ↗
         </a>
       </li>
       <li>
@@ -2273,7 +2273,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://www.leonardo.com/en/press-release-detail/-/detail/12-03-2026-leonardo-board-of-directors-approves-fy2025-results-and-2026-guidance
+          Leonardo — 12 03 2026 Leonardo Board of Directors Approves Fy2025 Results and 2026 Guidance (leonardo.com) ↗
         </a>
       </li>
       <li>
@@ -2283,7 +2283,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://www.ivecogroup.com/media/corporate_press_releases/2025/july/iveco_group_announces_agreement_to_sell_defence_business-to_leonardo/
+          Ivecogroup — Iveco Group Announces Agreement to Sell Defence Business to Leonardo (ivecogroup.com) ↗
         </a>
       </li>
       <li>
@@ -2293,7 +2293,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://www.leonardo.com/en/press-release-detail/-/detail/18-03-2026-leonardo-completes-the-acquisition-of-iveco-group-s-defence-business
+          Leonardo — 18 03 2026 Leonardo Completes the Acquisition of Iveco Group S Defence Business (leonardo.com) ↗
         </a>
       </li>
       <li>
@@ -2303,7 +2303,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://www.leonardo.com/en/about/history
+          Leonardo — History (leonardo.com) ↗
         </a>
       </li>
     </ul>
@@ -2648,7 +2648,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://www.teleborsa.it/azioni/amplifon-amp-it0004056880-SVQwMDA0MDU2ODgw
+          Teleborsa — Amplifon Amp It0004056880 Svqwmda0mdu2odgw (teleborsa.it) ↗
         </a>
       </li>
       <li>
@@ -2658,7 +2658,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://www.ansa.it/sito/notizie/economia/2026/03/17/sp-conferma-il-rating-bb-di-amplifon-dopo-lacquisizione-di-gn-hearing_bdf76c1d-df3d-4b0e-84f1-a552fd5f84b8.html
+          Ansa — SP Conferma Il Rating Bb Di Amplifon Dopo Lacquisizione Di GN Hearing Bdf76c1d Df3d 4b0e 84f1 (ansa.it) ↗
         </a>
       </li>
       <li>
@@ -2668,7 +2668,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://global.morningstar.com/it/azioni/trimestrale-amplifon-mancano-guidance-dettagliate-titolo-forte-calo
+          Morningstar — Trimestrale Amplifon Mancano Guidance Dettagliate Titolo Forte Calo (global.morningstar.com) ↗
         </a>
       </li>
       <li>
@@ -2678,7 +2678,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://ng.investing.com/news/stock-market-news/gn-store-nord-shares-surge-36-on-17-bln-crown-hearing-sale-to-amplifon-2393090
+          Investing.com — GN Store Nord Shares Surge 36 on 17 Bln Crown Hearing Sale to Amplifon (ng.investing.com) ↗
         </a>
       </li>
       <li>
@@ -2688,7 +2688,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://tg24.sky.it/economia/2026/03/16/amplifon-gn-hearing-acquisizione
+          Sky — Amplifon GN Hearing Acquisizione (tg24.sky.it) ↗
         </a>
       </li>
       <li>
@@ -2698,7 +2698,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://www.emarketstorage.it/sites/default/files/comunicati/2026-03/20260304_178171.pdf
+          Emarketstorage — Official Document (PDF) (emarketstorage.it) ↗
         </a>
       </li>
       <li>
@@ -2708,7 +2708,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://corporate.amplifon.com/en/our-identity/our-history
+          Amplifon — Our History (corporate.amplifon.com) ↗
         </a>
       </li>
     </ul>
@@ -2857,7 +2857,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://www.ft.com/content/84eb99e9-160e-4bb7-9da3-41ccbda5d42b
+          Financial Times — Market & Deal Coverage (ft.com) ↗
         </a>
       </li>
 
@@ -2868,7 +2868,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://qz.com/berkshire-hathaway-stock-buybacks-greg-abel-warren-buffett
+          Qz — Berkshire Hathaway Stock Buybacks Greg Abel Warren Buffett (qz.com) ↗
         </a>
       </li>
 
@@ -2879,7 +2879,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://www.cnbc.com/2026/03/05/berkshire-hathaway-begins-repurchasing-shares-ceo-greg-abel-buys-15-million-in-stock-.html
+          CNBC — Berkshire Hathaway Begins Repurchasing Shares CEO Greg Abel Buys 15 Million in Stock (cnbc.com) ↗
         </a>
       </li>
 
@@ -2890,7 +2890,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://finance.yahoo.com/news/greg-abel-just-bought-15-165506813.html?guccounter=1&amp;guce_referrer=aHR0cHM6Ly93d3cuZ29vZ2xlLmNvbS8&amp;guce_referrer_sig=AQAAAAa6jaFMtmg7ERRh8yMNIH8yxMNjD4c3rra1J4l1bbtnKMmFKqZfI_HCMpjByt4v_-piyU4qxQC92DLRpIwFG7cN2go6wQqfIKJbCClHfmoGT-fKaUhs6AWctAFCgMUgOeXDxGRvnrbNc2bUm_BXP9DyU79jN-NqiUE5LM8XKx0L
+          Yahoo Finance — Greg Abel Just Bought 15 (finance.yahoo.com) ↗
         </a>
       </li>
 
@@ -2901,7 +2901,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://www.sec.gov/Archives/edgar/data/1067983/000119312526092557/d82599d8k.htm
+          SEC EDGAR — Regulatory Filing (sec.gov) ↗
         </a>
       </li>
 
@@ -2912,7 +2912,7 @@ const articleContents = {
           rel="noopener noreferrer"
           className="text-[#C5A059] hover:underline"
         >
-          https://www.thetimes.com/business/companies-markets/article/warren-buffett-greg-abel-berkshire-hathaway-0v93lmnpv
+          Thetimes — Warren Buffett Greg Abel Berkshire Hathaway 0v93lmnpv (thetimes.com) ↗
         </a>
       </li>
     </ul>
@@ -3646,7 +3646,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.clearygottlieb.com/news-and-insights/news-listing/alphabet-in-record-inaugural-5-5-billion-and-chf-3-055-billion-bonds-issuances
+            Clearygottlieb — Alphabet in Record Inaugural 5 5 Billion and CHF 3 055 Billion Bonds Issuances (clearygottlieb.com) ↗
           </a>
         </li>
         <li>
@@ -3656,7 +3656,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.legal500.com/developments/press-releases/homburger-advises-alphabet-on-its-issuance-of-chf-3-055-bn-in-inaugural-five-tranche-chf-offering/
+            Legal500 — Homburger Advises Alphabet on Its Issuance of CHF 3 055 Bn in Inaugural Five Tranche CHF Offering (legal500.com) ↗
           </a>
         </li>
         <li>
@@ -3666,7 +3666,7 @@ const articleContents = {
             rel="noopener noreferrer"
             className="text-[#C5A059] hover:underline"
           >
-            https://www.berghahnjournals.com/view/journals/focaal/2022/93/fcl930101.xml
+            Berghahnjournals — Fcl930101.xml (berghahnjournals.com) ↗
           </a>
         </li>
       </ul>
