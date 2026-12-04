@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 
-import { articles as articlesData } from '../data/siteData';
+import { allArticles as articlesData } from '../data/articlesRegistry';
 
 export default function ArticlesPage() {
     return (

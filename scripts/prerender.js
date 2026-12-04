@@ -2,14 +2,40 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-// Import site data
-import { articles, researchProjects } from '../src/data/siteData.js';
+// Import legacy site data
+import { articles as legacyArticles, researchProjects } from '../src/data/siteData.js';
 
 // Resolve paths
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DIST_DIR = path.resolve(__dirname, '../dist');
 const INDEX_HTML = path.resolve(DIST_DIR, 'index.html');
+const DYNAMIC_ARTICLES_DIR = path.resolve(__dirname, '../src/content/articles');
+
+function loadAllArticles() {
+    const dynamicArticles = [];
+    if (fs.existsSync(DYNAMIC_ARTICLES_DIR)) {
+        for (const file of fs.readdirSync(DYNAMIC_ARTICLES_DIR)) {
+            if (!file.endsWith('.json')) continue;
+            try {
+                const raw = fs.readFileSync(path.join(DYNAMIC_ARTICLES_DIR, file), 'utf-8');
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.slug && parsed.title) {
+                    dynamicArticles.push(parsed);
+                }
+            } catch (err) {
+                console.warn(`Skipping invalid article JSON ${file}:`, err.message);
+            }
+        }
+    }
+    const dynamicSlugs = new Set(dynamicArticles.map((a) => a.slug));
+    return [
+        ...dynamicArticles,
+        ...legacyArticles.filter((a) => !dynamicSlugs.has(a.slug)),
+    ];
+}
+
+const articles = loadAllArticles();
 
 // Prefer explicit SITE_URL, otherwise use Vercel-provided URL, fallback to local
 const rawSiteUrl = process.env.VITE_SITE_URL

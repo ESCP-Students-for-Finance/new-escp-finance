@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 
-import { articles, teamSections } from '../data/siteData';
+import { teamSections } from '../data/siteData';
+import { allArticles as articles } from '../data/articlesRegistry';
 
 export default function SearchOverlay({ isOpen, onClose }) {
     const [query, setQuery] = useState('');

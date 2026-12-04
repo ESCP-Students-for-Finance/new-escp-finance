@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { articles, newsItems, leadershipTeam, researchProjects } from '../data/siteData';
+import { newsItems, leadershipTeam, researchProjects } from '../data/siteData';
+import { allArticles as articles } from '../data/articlesRegistry';
 
 export default function Sections() {
     return (

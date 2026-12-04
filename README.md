@@ -35,27 +35,25 @@ The old GitHub Pages setup (`deploy.sh` and `.github/workflows/deploy.yml.disabl
 
 ## Adding an article
 
-Most changes to the site are new articles. Each one needs three things:
+### Option 1: Using the Article Publisher Portal (`/publish`) — Recommended for the Articles / Marketing Team
 
-1. **The cover image** goes in `public/`, e.g. `public/my-article.jpg`. Keep it reasonably small (under ~500 KB) and use lowercase with hyphens in the name.
-2. **The card** goes at the top of the `articles` list in `src/data/siteData.js`. The order of that list is the order on the site, so newest first:
+Non-technical team members can publish directly at **`/publish`** (e.g. `https://www.escpstudentsforfinance.com/publish`) without touching code or Git:
 
-   ```js
-   {
-       title: "Full title of the article",
-       excerpt: "One or two sentences for the card and link previews.",
-       category: "M&A",
-       series: "Market Momentum | Week 41",
-       author: "Name Surname and Name Surname",
-       date: "Oct 17, 2026",
-       image: "/my-article.jpg",
-       slug: "my-article-slug-2026"
-   },
-   ```
+1. Enter the shared team passphrase (`PUBLISHER_PASSWORD`).
+2. Drop the Word document (`.docx`) — headings, paragraphs, tables, embedded charts, author byline, and references are parsed automatically using Gemini.
+3. Review the live website preview and let AI generate a matching editorial cover image (or upload your own).
+4. Click **Submit to Website (Open PR)** — this commits a clean JSON article file (`src/content/articles/<slug>.json`) and optimized images (`public/articles/<slug>/...`) to a new branch and opens a GitHub Pull Request with an automatic Vercel Preview link. Merge the PR to go live!
 
-3. **The article itself** goes in `articleContents` in `src/pages/ArticleDetailPage.jsx`, under the same slug. The easiest way is to copy an existing article and replace the text. You can use `LeadParagraph`, `SectionHeading`, `BodyParagraph`, `TableCard`, `StatGrid`/`StatCard`, `QuoteBlock` and normal `<figure><img /></figure>` for images. Search the file for any of these to see how they're used.
+**One-time Vercel setup for `/publish`** (add in Vercel Project → Settings → Environment Variables):
+- `PUBLISHER_PASSWORD` – shared team passphrase for `/publish`
+- `GITHUB_TOKEN` – GitHub Fine-Grained Personal Access Token with **Contents (Read & Write)** and **Pull Requests (Read & Write)** scoped to this repository
+- `GEMINI_API_KEY` – already used by `/api/gemini` (powers document parsing + AI cover generation)
 
-The slug has to match exactly in steps 2 and 3, otherwise the card shows up but the article page says it can't be found.
+### Option 2: Adding an article manually (JSON format)
+
+Drop a JSON file into `src/content/articles/<slug>.json` and place its images in `public/articles/<slug>/`. Vite (`src/data/articlesRegistry.js`) and `scripts/prerender.js` pick it up automatically — no edits to `siteData.js` or `ArticleDetailPage.jsx` needed!
+
+*(Legacy articles still live in `src/data/siteData.js` and `src/pages/ArticleDetailPage.jsx` and remain fully supported.)*
 
 Research projects work the same way, with `researchProjects` in `siteData.js` and `ResearchDetailPage.jsx`.
 
