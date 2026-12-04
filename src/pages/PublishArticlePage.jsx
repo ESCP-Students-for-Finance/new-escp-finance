@@ -119,6 +119,14 @@ export default function PublishArticlePage() {
   // Step 3: Publish result
   const [publishing, setPublishing] = useState(false);
   const [publishResult, setPublishResult] = useState(null);
+  const [deployCountdown, setDeployCountdown] = useState(0);
+
+  // Countdown timer on Step 3 when publishing directly to live site
+  useEffect(() => {
+    if (step !== 3 || publishResult?.mode !== 'direct' || deployCountdown <= 0) return;
+    const t = setTimeout(() => setDeployCountdown((s) => Math.max(0, s - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [step, publishResult, deployCountdown]);
 
   const isUnlocked = Boolean(token) || demoMode;
 
@@ -467,22 +475,22 @@ export default function PublishArticlePage() {
     }
   };
 
-  // --- Handlers: Publish to GitHub PR ---------------------------------------
-  const handlePublish = async () => {
+  // --- Handlers: Publish Direct to Website (or PR Draft) --------------------
+  const handlePublish = async (mode = 'direct') => {
     setErrorMsg('');
     if (!article) return;
 
     if (!article.title?.trim() || !article.author?.trim() || !article.excerpt?.trim()) {
-      setErrorMsg('Please fill in Title, Author, and Excerpt before submitting.');
+      setErrorMsg('Please fill in Title, Author, and Excerpt before publishing.');
       return;
     }
     if (!coverImageUrl) {
-      setErrorMsg('Please generate an AI cover image or upload a cover image before submitting.');
+      setErrorMsg('Please generate an AI cover image or upload a cover image before publishing.');
       return;
     }
     if (demoMode || !token) {
       setErrorMsg(
-        'You are in Local Preview Mode. To open a GitHub Pull Request directly, sign in with your team passphrase (with PUBLISHER_PASSWORD & GITHUB_TOKEN set in Vercel), or click "Download Article JSON" below.'
+        'You are in Local Preview Mode. Sign in with your team passphrase to publish directly, or click "Download JSON" below.'
       );
       return;
     }
@@ -492,6 +500,7 @@ export default function PublishArticlePage() {
       const res = await apiCall(
         {
           action: 'publish',
+          mode,
           article: {
             ...article,
             slug: slugify(article.slug || article.title),
@@ -506,6 +515,9 @@ export default function PublishArticlePage() {
         token
       );
       setPublishResult(res);
+      if (res.mode === 'direct') {
+        setDeployCountdown(60);
+      }
       setStep(3);
     } catch (err) {
       if (err.status === 401) {
@@ -737,7 +749,7 @@ export default function PublishArticlePage() {
                   {[
                     { num: 1, title: 'Upload Document' },
                     { num: 2, title: 'Review, Cover & Preview' },
-                    { num: 3, title: 'Submit Pull Request' },
+                    { num: 3, title: 'Published Live' },
                   ].map((s) => {
                     const isActive = step === s.num;
                     const isDone = step > s.num;
@@ -1417,10 +1429,19 @@ export default function PublishArticlePage() {
                       <button
                         type="button"
                         disabled={publishing}
-                        onClick={handlePublish}
+                        onClick={() => handlePublish('pr')}
+                        className="min-h-[46px] px-4 rounded-xl border border-white/15 text-xs text-gray-300 hover:text-white hover:border-white/35 disabled:opacity-50 transition-colors"
+                      >
+                        Save as PR Draft
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={publishing}
+                        onClick={() => handlePublish('direct')}
                         className="min-h-[48px] px-7 rounded-xl bg-[#C5A059] hover:bg-[#d4b068] disabled:opacity-60 text-[#051C2C] font-semibold text-sm tracking-wide transition-colors"
                       >
-                        {publishing ? 'Creating GitHub PR…' : 'Submit to Website (Open PR) →'}
+                        {publishing ? 'Publishing to Website…' : 'Publish Live to Website →'}
                       </button>
                     </div>
                   </div>
@@ -1438,22 +1459,63 @@ export default function PublishArticlePage() {
                     tabIndex={-1}
                     className="text-3xl font-light text-white mb-3 focus:outline-none"
                   >
-                    Pull Request Opened!
+                    {publishResult.mode === 'direct' ? 'Article Published!' : 'Pull Request Opened!'}
                   </h2>
-                  <p className="text-gray-300 text-sm leading-relaxed mb-6">
-                    Your article, cover image, and charts have been committed to branch{' '}
-                    <code className="text-[#C5A059]">{publishResult.branch}</code>. Vercel is building a live preview link on the PR right now (~1 minute). Review it and click <strong>Merge pull request</strong> to publish live!
-                  </p>
+
+                  {publishResult.mode === 'direct' ? (
+                    <p className="text-gray-300 text-sm leading-relaxed mb-6">
+                      Your article, AI cover image, and charts were pushed directly to{' '}
+                      <code className="text-[#C5A059]">{publishResult.branch}</code>.{' '}
+                      {deployCountdown > 0 ? (
+                        <>
+                          Vercel is building the live site now — ready in roughly{' '}
+                          <strong className="text-white">{deployCountdown}s</strong>.
+                        </>
+                      ) : (
+                        <strong className="text-emerald-300">
+                          Deploy should be live now! Open your article below.
+                        </strong>
+                      )}
+                    </p>
+                  ) : (
+                    <p className="text-gray-300 text-sm leading-relaxed mb-6">
+                      Your article, cover image, and charts have been committed to branch{' '}
+                      <code className="text-[#C5A059]">{publishResult.branch}</code>. Vercel is building a live preview link on the PR right now (~1 minute). Review it and click <strong>Merge pull request</strong> to publish live!
+                    </p>
+                  )}
 
                   <div className="flex flex-wrap items-center justify-center gap-3 mb-8">
-                    <a
-                      href={publishResult.prUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center min-h-[48px] px-7 rounded-xl bg-[#C5A059] hover:bg-[#d4b068] text-[#051C2C] font-semibold text-sm transition-colors"
-                    >
-                      Open Pull Request #{publishResult.prNumber} on GitHub →
-                    </a>
+                    {publishResult.mode === 'direct' ? (
+                      <>
+                        <a
+                          href={`/articles/${publishResult.slug}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center min-h-[48px] px-7 rounded-xl bg-[#C5A059] hover:bg-[#d4b068] text-[#051C2C] font-semibold text-sm transition-colors"
+                        >
+                          Open Live Article →
+                        </a>
+                        {publishResult.commitUrl && (
+                          <a
+                            href={publishResult.commitUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center justify-center min-h-[48px] px-5 rounded-xl border border-white/20 text-sm text-gray-200 hover:text-white transition-colors"
+                          >
+                            View Commit
+                          </a>
+                        )}
+                      </>
+                    ) : (
+                      <a
+                        href={publishResult.prUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center min-h-[48px] px-7 rounded-xl bg-[#C5A059] hover:bg-[#d4b068] text-[#051C2C] font-semibold text-sm transition-colors"
+                      >
+                        Open Pull Request #{publishResult.prNumber} on GitHub →
+                      </a>
+                    )}
                     <button
                       type="button"
                       onClick={resetForNewArticle}
@@ -1473,7 +1535,7 @@ export default function PublishArticlePage() {
                       ))}
                     </ul>
                     <p className="text-xs text-gray-400 mt-4 pt-3 border-t border-white/10">
-                      Final URL once merged:{' '}
+                      Article URL:{' '}
                       <Link to={`/articles/${publishResult.slug}`} className="text-[#C5A059] hover:underline">
                         /articles/{publishResult.slug}
                       </Link>
