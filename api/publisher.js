@@ -1,6 +1,7 @@
 /* global process, Buffer */
 import crypto from 'crypto';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { InferenceClient } from '@huggingface/inference';
 
 const DEFAULT_HF_PARSE_MODELS = [
   'Qwen/Qwen2.5-72B-Instruct:fastest',
@@ -197,6 +198,144 @@ async function tryOpenAiCompatibleParse(endpoint, apiKey, model, prompt, extraHe
   const content = data?.choices?.[0]?.message?.content;
   if (!content) throw new Error(`${model} returned empty content`);
   return extractJsonObject(content);
+}
+
+// --- Action: Fast AI Editorial Metadata Enrichment (~1-2s, ~180 output tokens)
+// Full document structure (all paragraphs, tables, figures, references) is already extracted
+// deterministically from the .docx HTML in 50ms on the client; this endpoint ONLY generates
+// the polished title, lead deck, excerpt, category, slug, and tailored 16:9 cover prompt.
+async function handleEnrich(body) {
+  const hfToken = process.env.HF_TOKEN;
+  const groqKey = process.env.GROQ_API_KEY;
+  const openRouterKey = process.env.OPENROUTER_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY;
+
+  if (!hfToken && !groqKey && !openRouterKey && !apiKey) {
+    return {
+      status: 500,
+      json: { error: 'No AI provider key configured.' },
+    };
+  }
+
+  const rawTitle = typeof body.title === 'string' ? body.title.trim() : '';
+  const sampleText = typeof body.sampleText === 'string' ? body.sampleText.trim().slice(0, 4500) : '';
+  const now = new Date();
+  const currentYear = now.getFullYear();
+
+  const prompt = `You are the senior digital editor for "ESCP Students for Finance".
+Given this article's raw title and opening excerpt, return ONLY a compact JSON object with polished editorial metadata.
+
+RULES:
+1. "title": Clean, publication-ready headline (fix obvious grammar/typos like "in order to Rebuilding" -> "to Rebuild", keep facts exact).
+2. "lead": Punchy 1-sentence UPPERCASE editorial deck summarizing the core financial thesis (10-22 words).
+3. "excerpt": Crisp 1-2 sentence summary (140-220 characters) for article cards and LinkedIn link previews.
+4. "category": Pick the single best match from: "M&A", "Healthcare & M&A", "Healthcare & Pharma", "Tech & Capital Markets", "Equities", "Geopolitics & Markets", "Banking & Workforce", "Private Markets & Secondaries", "Aerospace & Capital Markets", "Crypto & Stablecoins", "Macroeconomics".
+5. "slug": Clean lowercase hyphenated URL slug ending in "-${currentYear}" (max 64 chars).
+6. "coverPrompt": Rich visual description for an AI image generator (16:9 editorial magazine cover photograph, Financial Times / Bloomberg Businessweek style, deep midnight navy #051C2C and warm champagne gold #C5A059 accents, dramatic industry-specific architecture or visual metaphor, high contrast, strictly NO text, NO words, NO logos, NO watermarks).
+
+Return ONLY valid JSON:
+{
+  "title": "string",
+  "lead": "string",
+  "excerpt": "string",
+  "category": "string",
+  "slug": "string",
+  "coverPrompt": "string"
+}
+
+RAW TITLE: ${rawTitle}
+ARTICLE OPENING:
+${sampleText}`;
+
+  const finalize = (meta, modelUsed) => ({
+    status: 200,
+    json: {
+      meta: {
+        title: typeof meta.title === 'string' && meta.title.trim() ? meta.title.trim() : rawTitle,
+        lead: typeof meta.lead === 'string' ? meta.lead.trim() : '',
+        excerpt: typeof meta.excerpt === 'string' ? meta.excerpt.trim() : '',
+        category: typeof meta.category === 'string' ? meta.category.trim() : 'M&A',
+        slug: slugify(meta.slug || meta.title || rawTitle || `article-${currentYear}`),
+        coverPrompt: typeof meta.coverPrompt === 'string' ? meta.coverPrompt.trim() : '',
+      },
+      modelUsed,
+    },
+  });
+
+  const errors = [];
+
+  if (groqKey) {
+    const groqModel = process.env.GROQ_PARSE_MODEL || 'llama-3.3-70b-versatile';
+    try {
+      const meta = await tryOpenAiCompatibleParse(
+        'https://api.groq.com/openai/v1/chat/completions',
+        groqKey,
+        groqModel,
+        prompt
+      );
+      return finalize(meta, `groq:${groqModel}`);
+    } catch (err) {
+      errors.push(`groq: ${String(err.message).slice(0, 120)}`);
+    }
+  }
+
+  if (hfToken) {
+    const customHfParse = process.env.HF_PARSE_MODEL ? [process.env.HF_PARSE_MODEL.trim()] : [];
+    const hfModels = [...new Set([...customHfParse, ...DEFAULT_HF_PARSE_MODELS])];
+    for (const modelName of hfModels) {
+      try {
+        const meta = await tryOpenAiCompatibleParse(
+          'https://router.huggingface.co/v1/chat/completions',
+          hfToken,
+          modelName,
+          prompt
+        );
+        return finalize(meta, `hf:${modelName.replace(/:fastest$/, '')}`);
+      } catch (err) {
+        errors.push(`hf:${modelName}: ${String(err.message).slice(0, 120)}`);
+      }
+    }
+  }
+
+  if (openRouterKey) {
+    const orModel = process.env.OPENROUTER_PARSE_MODEL || 'meta-llama/llama-3.3-70b-instruct:free';
+    try {
+      const meta = await tryOpenAiCompatibleParse(
+        'https://openrouter.ai/api/v1/chat/completions',
+        openRouterKey,
+        orModel,
+        prompt,
+        { 'HTTP-Referer': 'https://www.escpstudentsforfinance.com', 'X-Title': 'ESCP Finance Publisher' }
+      );
+      return finalize(meta, `openrouter:${orModel}`);
+    } catch (err) {
+      errors.push(`openrouter: ${String(err.message).slice(0, 120)}`);
+    }
+  }
+
+  if (apiKey) {
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const customParse = process.env.GEMINI_PARSE_MODEL ? [process.env.GEMINI_PARSE_MODEL.trim()] : [];
+    const geminiModels = [...new Set([...customParse, ...DEFAULT_GEMINI_PARSE_MODELS])];
+    for (const modelName of geminiModels) {
+      try {
+        const model = genAI.getGenerativeModel({
+          model: modelName,
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
+        });
+        const result = await model.generateContent(prompt);
+        const meta = extractJsonObject(result.response.text());
+        return finalize(meta, modelName);
+      } catch (err) {
+        errors.push(`${modelName}: ${String(err?.message || err).slice(0, 120)}`);
+      }
+    }
+  }
+
+  return {
+    status: 503,
+    json: { error: 'AI metadata enrichment temporarily unavailable.', details: errors },
+  };
 }
 
 // --- Action: Parse uploaded document (Open-Source First -> Gemini Backup) ---
@@ -454,30 +593,30 @@ async function tryImagenModel(apiKey, modelName, prompt) {
 }
 
 async function tryHuggingFaceFlux(hfToken, modelName, prompt) {
-  const url = `https://router.huggingface.co/hf-inference/models/${modelName}`;
-  const resp = await fetch(url, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${hfToken}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
+  const hf = new InferenceClient(hfToken);
+  const isSchnell = /schnell/i.test(modelName);
+  const parameters = isSchnell
+    ? { width: 1280, height: 720, num_inference_steps: 4 }
+    : { width: 1280, height: 720 };
+
+  const imageDataUrl = await hf.textToImage(
+    {
+      model: modelName,
       inputs: prompt,
-      parameters: { width: 1344, height: 768 },
-    }),
-  });
-  if (!resp.ok) {
-    const errText = await resp.text().catch(() => '');
-    throw new Error(`hf:${modelName} (${resp.status}): ${errText.slice(0, 200)}`);
+      provider: 'auto',
+      parameters,
+    },
+    { outputType: 'dataUrl' }
+  );
+
+  if (typeof imageDataUrl !== 'string' || !imageDataUrl.startsWith('data:image/')) {
+    throw new Error(`hf:${modelName} returned unexpected image format`);
   }
-  const mime = resp.headers.get('content-type') || 'image/jpeg';
-  const buf = Buffer.from(await resp.arrayBuffer());
-  if (buf.length < 1024) {
-    throw new Error(`hf:${modelName} returned invalid image buffer`);
-  }
+
+  const mimeMatch = imageDataUrl.match(/^data:(image\/[^;]+);/);
   return {
-    imageDataUrl: `data:${mime};base64,${buf.toString('base64')}`,
-    mimeType: mime,
+    imageDataUrl,
+    mimeType: mimeMatch ? mimeMatch[1] : 'image/jpeg',
     modelUsed: `hf:${modelName}`,
   };
 }
@@ -886,6 +1025,9 @@ export default async function handler(req, res) {
 
   let result;
   switch (action) {
+    case 'enrich':
+      result = await handleEnrich(body);
+      break;
     case 'parse':
       result = await handleParse(body);
       break;
