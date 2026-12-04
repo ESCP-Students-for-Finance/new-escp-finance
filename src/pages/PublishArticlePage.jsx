@@ -67,6 +67,7 @@ async function apiCall(payload, token = null) {
   if (!resp.ok) {
     const err = new Error(data.error || `Request failed (${resp.status})`);
     err.status = resp.status;
+    err.details = data.details;
     throw err;
   }
   return data;
@@ -106,6 +107,7 @@ export default function PublishArticlePage() {
   const [showPromptEditor, setShowPromptEditor] = useState(false);
   const [generatingCover, setGeneratingCover] = useState(false);
   const [coverNotice, setCoverNotice] = useState('');
+  const [coverErrorDetails, setCoverErrorDetails] = useState([]);
   const [figures, setFigures] = useState([]); // [{ figureIndex, filename, alt, dataUrl }]
   const [viewMode, setViewMode] = useState('editor'); // 'editor' | 'preview'
   const [previewColorCard, setPreviewColorCard] = useState(false);
@@ -209,6 +211,7 @@ export default function PublishArticlePage() {
     }
     setGeneratingCover(true);
     setCoverNotice('');
+    setCoverErrorDetails([]);
     try {
       const res = await apiCall(
         {
@@ -230,6 +233,7 @@ export default function PublishArticlePage() {
       setCoverNotice(`Generated with ${res.modelUsed}. Hover the card below to test the site's grayscale-to-color effect.`);
     } catch (err) {
       setCoverNotice(err.message || 'AI cover generation failed. You can upload a cover image manually below.');
+      if (Array.isArray(err.details)) setCoverErrorDetails(err.details);
     } finally {
       setGeneratingCover(false);
     }
@@ -648,9 +652,18 @@ export default function PublishArticlePage() {
                         hint="Set PUBLISHER_PASSWORD in Vercel"
                       />
                       <StatusRow
-                        ok={serverStatus.hasGemini}
-                        label="Gemini AI parser & cover generator"
-                        hint="Set GEMINI_API_KEY in Vercel"
+                        ok={serverStatus.hasGemini || serverStatus.hasGroq}
+                        label="AI document parser (Gemini / Groq)"
+                        hint="Set GEMINI_API_KEY or GROQ_API_KEY in Vercel"
+                      />
+                      <StatusRow
+                        ok={serverStatus.hasHuggingFace || serverStatus.hasGemini}
+                        label={
+                          serverStatus.hasHuggingFace
+                            ? 'AI cover generator (Hugging Face FLUX.1)'
+                            : 'AI cover generator (Gemini)'
+                        }
+                        hint="Set HF_TOKEN (free FLUX) or GEMINI_API_KEY in Vercel"
                       />
                       <StatusRow
                         ok={serverStatus.hasGithub}
@@ -745,7 +758,7 @@ export default function PublishArticlePage() {
                   <h2
                     ref={headingRef}
                     tabIndex={-1}
-                    className="text-2xl font-light text-white mb-2 focus:outline-none"
+                    className="text-2xl font-light text-white mb-2 scroll-mt-36 focus:outline-none"
                   >
                     1. Drop the Article Document
                   </h2>
@@ -924,7 +937,7 @@ export default function PublishArticlePage() {
                       <h2
                         ref={headingRef}
                         tabIndex={-1}
-                        className="text-2xl font-light text-white focus:outline-none"
+                        className="text-2xl font-light text-white scroll-mt-36 focus:outline-none"
                       >
                         2. Review, AI Cover & Live Preview
                       </h2>
@@ -1008,9 +1021,21 @@ export default function PublishArticlePage() {
                           </div>
 
                           {coverNotice && (
-                            <p role="status" className="text-xs text-gray-400 mb-4 leading-relaxed">
-                              {coverNotice}
-                            </p>
+                            <div role="status" className="text-xs text-gray-400 mb-4 leading-relaxed">
+                              <p>{coverNotice}</p>
+                              {coverErrorDetails.length > 0 && (
+                                <details className="mt-2">
+                                  <summary className="cursor-pointer text-[11px] text-gray-500 hover:text-gray-300">
+                                    Provider details
+                                  </summary>
+                                  <ul className="mt-1 space-y-1 font-mono text-[10px] text-gray-500 break-all">
+                                    {coverErrorDetails.map((d, i) => (
+                                      <li key={i}>• {d}</li>
+                                    ))}
+                                  </ul>
+                                </details>
+                              )}
+                            </div>
                           )}
 
                           <div className="flex flex-wrap gap-2">
