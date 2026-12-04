@@ -2,6 +2,11 @@
 import crypto from 'crypto';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
+const DEFAULT_HF_PARSE_MODELS = [
+  'Qwen/Qwen2.5-72B-Instruct:fastest',
+  'meta-llama/Llama-3.3-70B-Instruct:fastest',
+  'deepseek-ai/DeepSeek-V3:fastest',
+];
 const DEFAULT_GEMINI_PARSE_MODELS = [
   'gemini-3.8-flash',
   'gemini-3.5-flash-lite',
@@ -153,25 +158,37 @@ const slugify = (input) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 72);
 
-// --- Open-source / OpenAI-compatible JSON parsing (Groq / OpenRouter) -------
+// --- Open-source / OpenAI-compatible JSON parsing (HF Router / Groq / OpenRouter)
 async function tryOpenAiCompatibleParse(endpoint, apiKey, model, prompt, extraHeaders = {}) {
-  const resp = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-      ...extraHeaders,
-    },
-    body: JSON.stringify({
+  const send = async (useJsonFormat) => {
+    const payload = {
       model,
       temperature: 0.2,
-      response_format: { type: 'json_object' },
+      max_tokens: 8192,
       messages: [
-        { role: 'system', content: 'Return ONLY a single valid JSON object matching the requested schema.' },
+        { role: 'system', content: 'Return ONLY a single valid JSON object matching the requested schema. No markdown fences or extra commentary.' },
         { role: 'user', content: prompt },
       ],
-    }),
-  });
+    };
+    if (useJsonFormat) {
+      payload.response_format = { type: 'json_object' };
+    }
+    return fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        ...extraHeaders,
+      },
+      body: JSON.stringify(payload),
+    });
+  };
+
+  let resp = await send(true);
+  // Some open-source router backends reject response_format=json_object with 400/422; retry cleanly without it
+  if (resp.status === 400 || resp.status === 422) {
+    resp = await send(false);
+  }
   if (!resp.ok) {
     const errText = await resp.text().catch(() => '');
     throw new Error(`${model} (${resp.status}): ${errText.slice(0, 160)}`);
@@ -182,16 +199,17 @@ async function tryOpenAiCompatibleParse(endpoint, apiKey, model, prompt, extraHe
   return extractJsonObject(content);
 }
 
-// --- Action: Parse uploaded document (Groq -> OpenRouter -> Latest Gemini) --
+// --- Action: Parse uploaded document (Open-Source First -> Gemini Backup) ---
 async function handleParse(body) {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const hfToken = process.env.HF_TOKEN;
   const groqKey = process.env.GROQ_API_KEY;
   const openRouterKey = process.env.OPENROUTER_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY;
 
-  if (!apiKey && !groqKey && !openRouterKey) {
+  if (!hfToken && !groqKey && !openRouterKey && !apiKey) {
     return {
       status: 500,
-      json: { error: 'No AI provider key configured (set GEMINI_API_KEY, GROQ_API_KEY, or OPENROUTER_API_KEY).' },
+      json: { error: 'No AI provider key configured (set HF_TOKEN, GROQ_API_KEY, OPENROUTER_API_KEY, or GEMINI_API_KEY).' },
     };
   }
 
@@ -291,7 +309,43 @@ ${sourceInput}`;
     }
   }
 
-  // 2. Latest Gemini models (3.8 Flash -> 3.5 Flash-Lite -> 3.6 Flash -> 2.5 fallbacks)
+  // 2. Open-source LLMs via Hugging Face Inference Router (Qwen 2.5 72B -> Llama 3.3 70B -> DeepSeek V3)
+  if (hfToken) {
+    const customHfParse = process.env.HF_PARSE_MODEL ? [process.env.HF_PARSE_MODEL.trim()] : [];
+    const hfModels = [...new Set([...customHfParse, ...DEFAULT_HF_PARSE_MODELS])];
+    for (const modelName of hfModels) {
+      try {
+        const parsed = await tryOpenAiCompatibleParse(
+          'https://router.huggingface.co/v1/chat/completions',
+          hfToken,
+          modelName,
+          prompt
+        );
+        return finalizeParsed(parsed, `hf:${modelName.replace(/:fastest$/, '')}`);
+      } catch (err) {
+        errors.push(`hf:${modelName}: ${String(err.message).slice(0, 140)}`);
+      }
+    }
+  }
+
+  // 3. Optional OpenRouter (open-source models fallback)
+  if (openRouterKey) {
+    const orModel = process.env.OPENROUTER_PARSE_MODEL || 'meta-llama/llama-3.3-70b-instruct:free';
+    try {
+      const parsed = await tryOpenAiCompatibleParse(
+        'https://openrouter.ai/api/v1/chat/completions',
+        openRouterKey,
+        orModel,
+        prompt,
+        { 'HTTP-Referer': 'https://www.escpstudentsforfinance.com', 'X-Title': 'ESCP Finance Publisher' }
+      );
+      return finalizeParsed(parsed, `openrouter:${orModel}`);
+    } catch (err) {
+      errors.push(`openrouter: ${String(err.message).slice(0, 140)}`);
+    }
+  }
+
+  // 4. Gemini backup (3.8 Flash -> 3.5 Flash-Lite -> 3.6 Flash -> 2.5 fallbacks)
   if (apiKey) {
     const genAI = new GoogleGenerativeAI(apiKey);
     const customParse = process.env.GEMINI_PARSE_MODEL ? [process.env.GEMINI_PARSE_MODEL.trim()] : [];
@@ -323,23 +377,6 @@ ${sourceInput}`;
           }
         }
       }
-    }
-  }
-
-  // 3. Optional OpenRouter (open-source models fallback)
-  if (openRouterKey) {
-    const orModel = process.env.OPENROUTER_PARSE_MODEL || 'meta-llama/llama-3.3-70b-instruct:free';
-    try {
-      const parsed = await tryOpenAiCompatibleParse(
-        'https://openrouter.ai/api/v1/chat/completions',
-        openRouterKey,
-        orModel,
-        prompt,
-        { 'HTTP-Referer': 'https://www.escpstudentsforfinance.com', 'X-Title': 'ESCP Finance Publisher' }
-      );
-      return finalizeParsed(parsed, `openrouter:${orModel}`);
-    } catch (err) {
-      errors.push(`openrouter: ${String(err.message).slice(0, 140)}`);
     }
   }
 

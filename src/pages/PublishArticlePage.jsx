@@ -102,6 +102,7 @@ export default function PublishArticlePage() {
 
   // Step 2: Structured Article + Cover + Figures
   const [article, setArticle] = useState(null);
+  const [parsedByModel, setParsedByModel] = useState('');
   const [coverImageUrl, setCoverImageUrl] = useState('');
   const [coverPrompt, setCoverPrompt] = useState('');
   const [showPromptEditor, setShowPromptEditor] = useState(false);
@@ -261,9 +262,11 @@ export default function PublishArticlePage() {
 
     try {
       let parsed;
+      let modelUsed = '';
       let usedFallback = false;
       if (demoMode || !token) {
         parsed = parseDraftLocally(rawText, extractedFigs, rawHtml);
+        modelUsed = 'local-docx-parser';
       } else {
         try {
           const res = await apiCall(
@@ -281,10 +284,12 @@ export default function PublishArticlePage() {
             token
           );
           parsed = res.article;
+          modelUsed = res.modelUsed || '';
         } catch (aiErr) {
           if (aiErr.status === 401) throw aiErr;
-          // Automatic graceful fallback if all Gemini text models are temporarily overloaded (503)
+          // Automatic graceful fallback if all cloud models are temporarily overloaded
           parsed = parseDraftLocally(rawText, extractedFigs, rawHtml);
+          modelUsed = 'local-docx-parser';
           usedFallback = true;
         }
       }
@@ -300,6 +305,7 @@ export default function PublishArticlePage() {
 
       const finalArticle = { ...parsed, blocks: hydratedBlocks };
       setArticle(finalArticle);
+      setParsedByModel(modelUsed);
       setCustomCategory(!CATEGORIES.includes(finalArticle.category));
       setCoverPrompt(finalArticle.coverPrompt || '');
       setFigures(extractedFigs);
@@ -652,9 +658,15 @@ export default function PublishArticlePage() {
                         hint="Set PUBLISHER_PASSWORD in Vercel"
                       />
                       <StatusRow
-                        ok={serverStatus.hasGemini || serverStatus.hasGroq}
-                        label="AI document parser (Gemini / Groq)"
-                        hint="Set GEMINI_API_KEY or GROQ_API_KEY in Vercel"
+                        ok={serverStatus.hasHuggingFace || serverStatus.hasGroq || serverStatus.hasGemini}
+                        label={
+                          serverStatus.hasHuggingFace
+                            ? 'Open-source AI parser (Qwen 2.5 / Llama 3.3 via HF)'
+                            : serverStatus.hasGroq
+                            ? 'Open-source AI parser (Llama 3.3 via Groq)'
+                            : 'AI document parser (Gemini)'
+                        }
+                        hint="Set HF_TOKEN, GROQ_API_KEY, or GEMINI_API_KEY in Vercel"
                       />
                       <StatusRow
                         ok={serverStatus.hasHuggingFace || serverStatus.hasGemini}
@@ -943,6 +955,11 @@ export default function PublishArticlePage() {
                       </h2>
                       <p className="text-sm text-gray-400">
                         Check the metadata, customize the AI cover image, and preview how the article will look on the live website.
+                        {parsedByModel && (
+                          <span className="ml-2 inline-block text-[11px] px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[#C5A059] font-mono">
+                            Parsed by {parsedByModel}
+                          </span>
+                        )}
                       </p>
                     </div>
 
