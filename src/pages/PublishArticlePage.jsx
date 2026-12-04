@@ -309,7 +309,7 @@ export default function PublishArticlePage() {
       }
 
       // Kick off AI cover image generation automatically in the background
-      if (!demoMode && token && serverStatus?.hasGemini !== false) {
+      if (!demoMode && token && (serverStatus?.hasGemini !== false || serverStatus?.hasHuggingFace)) {
         generateCover(finalArticle, finalArticle.coverPrompt);
       }
     } catch (err) {
