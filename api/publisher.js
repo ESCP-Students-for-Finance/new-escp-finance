@@ -228,8 +228,8 @@ async function handleEnrich(body) {
 Given this article's raw title and opening excerpt, return ONLY a compact JSON object with polished editorial metadata.
 
 RULES:
-1. "title": Clean, publication-ready headline (fix obvious grammar/typos like "in order to Rebuilding" -> "to Rebuild", keep facts exact).
-2. "lead": Punchy 1-sentence UPPERCASE editorial deck summarizing the core financial thesis (10-22 words).
+1. "title": Polish the FULL raw headline cleanly (fix grammar/typos like "in order to Rebuilding" -> "to Rebuild", NEVER drop the first half or any company names, and keep exact spellings like "Insmed" or "Sanofi").
+2. "lead": Crisp, natural sentence-case 1-sentence editorial deck summarizing the core financial thesis (18-30 words, NOT all-caps).
 3. "excerpt": Crisp 1-2 sentence summary (140-220 characters) for article cards and LinkedIn link previews.
 4. "category": Pick the single best match from: "M&A", "Healthcare & M&A", "Healthcare & Pharma", "Tech & Capital Markets", "Equities", "Geopolitics & Markets", "Banking & Workforce", "Private Markets & Secondaries", "Aerospace & Capital Markets", "Crypto & Stablecoins", "Macroeconomics".
 5. "slug": Clean lowercase hyphenated URL slug ending in "-${currentYear}" (max 64 chars).

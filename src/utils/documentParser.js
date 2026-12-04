@@ -1,4 +1,5 @@
 import mammoth from 'mammoth';
+import { formatSourceLabel, splitLongParagraph } from './articleFormatting';
 
 /**
  * Resize and compress a base64 image data URL in the browser so cover images
@@ -226,12 +227,12 @@ export function parseDraftLocally(rawText, extractedFigures = [], rawHtml = '') 
           if (anchors.length > 0) {
             for (const a of anchors) {
               const href = a.getAttribute('href') || '';
-              references.push({ url: href, label: textOf(a) || href });
+              references.push({ url: href, label: formatSourceLabel(href, textOf(a)) });
             }
           } else {
             const urls = text.match(/https?:\/\/\S+/g);
             if (urls) {
-              urls.forEach((u) => references.push({ url: u, label: u }));
+              urls.forEach((u) => references.push({ url: u, label: formatSourceLabel(u) }));
             } else {
               references.push({ url: '', label: text });
             }
@@ -252,13 +253,18 @@ export function parseDraftLocally(rawText, extractedFigures = [], rawHtml = '') 
           const figObj = extractedFigures.find((f) => f.figureIndex === figIndex);
           let caption = '';
           let source = '';
-          if (nodes[idx + 1] && /^figure\s+\d+/i.test(textOf(nodes[idx + 1]))) {
-            caption = textOf(nodes[idx + 1]);
-            idx++;
+          // Skip any blank paragraphs between image and its Figure caption / Source line
+          let look = idx + 1;
+          while (look < nodes.length && !textOf(nodes[look])) look++;
+          if (look < nodes.length && /^figure\s+\d+/i.test(textOf(nodes[look]))) {
+            caption = textOf(nodes[look]);
+            idx = look;
+            look = idx + 1;
+            while (look < nodes.length && !textOf(nodes[look])) look++;
           }
-          if (nodes[idx + 1] && /^source\s*:/i.test(textOf(nodes[idx + 1]))) {
-            source = textOf(nodes[idx + 1]);
-            idx++;
+          if (look < nodes.length && /^source\s*:/i.test(textOf(nodes[look]))) {
+            source = textOf(nodes[look]);
+            idx = look;
           }
           blocks.push({
             type: 'figure',
@@ -268,6 +274,17 @@ export function parseDraftLocally(rawText, extractedFigures = [], rawHtml = '') 
             caption,
             source,
           });
+          continue;
+        }
+
+        // Attach stray "Figure N." / "Source:" lines to an immediately preceding figure block
+        if (/^figure\s+\d+/i.test(text) && blocks.length > 0 && blocks[blocks.length - 1].type === 'figure' && !blocks[blocks.length - 1].caption) {
+          blocks[blocks.length - 1].caption = text;
+          blocks[blocks.length - 1].alt = text;
+          continue;
+        }
+        if (/^source\s*:/i.test(text) && blocks.length > 0 && blocks[blocks.length - 1].type === 'figure' && !blocks[blocks.length - 1].source) {
+          blocks[blocks.length - 1].source = text;
           continue;
         }
 
@@ -287,14 +304,16 @@ export function parseDraftLocally(rawText, extractedFigures = [], rawHtml = '') 
         if (!firstParagraph && text.length > 60) {
           firstParagraph = text;
         }
-        blocks.push({ type: 'paragraph', text });
+        for (const chunk of splitLongParagraph(text)) {
+          blocks.push({ type: 'paragraph', text: chunk });
+        }
       }
 
       if (references.length > 0) {
-        blocks.push({ type: 'references', heading: 'References', items: references });
+        blocks.push({ type: 'references', heading: 'Sources', items: references });
       }
 
-      blocks.unshift({ type: 'lead', text: (title || 'Untitled Article').toUpperCase() });
+      blocks.unshift({ type: 'lead', text: title || 'Untitled Article' });
 
       const excerpt =
         firstParagraph.length > 210
@@ -341,7 +360,7 @@ export function parseDraftLocally(rawText, extractedFigures = [], rawHtml = '') 
 
     if (inReferences) {
       if (/^https?:\/\//i.test(line)) {
-        references.push({ url: line, label: line });
+        references.push({ url: line, label: formatSourceLabel(line) });
       } else {
         references.push({ url: '', label: line });
       }
@@ -423,15 +442,17 @@ export function parseDraftLocally(rawText, extractedFigures = [], rawHtml = '') 
     if (!firstParagraph && line.length > 60) {
       firstParagraph = line;
     }
-    blocks.push({ type: 'paragraph', text: line });
+    for (const chunk of splitLongParagraph(line)) {
+      blocks.push({ type: 'paragraph', text: chunk });
+    }
     i++;
   }
 
   if (references.length > 0) {
-    blocks.push({ type: 'references', heading: 'References', items: references });
+    blocks.push({ type: 'references', heading: 'Sources', items: references });
   }
 
-  blocks.unshift({ type: 'lead', text: title.toUpperCase() });
+  blocks.unshift({ type: 'lead', text: title });
 
   const excerpt =
     firstParagraph.length > 210

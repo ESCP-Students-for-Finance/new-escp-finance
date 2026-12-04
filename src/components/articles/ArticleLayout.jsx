@@ -7,18 +7,18 @@ export function ArticleLayout({ article, relatedArticles = [] }) {
   return (
     <>
       {/* Article Content */}
-      <article className="flex-1 py-16">
-        <div className="container mx-auto px-8 max-w-4xl">
+      <article className="flex-1 pt-28 pb-20">
+        <div className="container mx-auto px-6 sm:px-8 max-w-3xl">
           {/* Back Link */}
           <Link
             to="/articles"
-            className="text-gray-400 hover:text-white transition-colors mb-8 inline-block"
+            className="text-sm text-gray-400 hover:text-[#C5A059] transition-colors mb-8 inline-block"
           >
             ← Back to Articles
           </Link>
 
           {/* Header + meta */}
-          <header className="mb-12">
+          <header className="mb-10 pb-8 border-b border-white/10">
             <ArticleMeta
               category={article.category}
               readTime={article.readTime}
