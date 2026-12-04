@@ -803,13 +803,13 @@ const safeFilename = (name, fallback) => {
 };
 
 async function handlePublish(body) {
-  const ghToken = process.env.GITHUB_TOKEN;
+  const ghToken = (process.env.GITHUB_VERCEL2 || process.env.GITHUB_TOKEN || '').trim();
   if (!ghToken) {
     return {
       status: 500,
       json: {
         error:
-          'GITHUB_TOKEN is not configured in Vercel environment variables. Add a fine-grained GitHub token with Contents + Pull Requests write permissions.',
+          'GITHUB_VERCEL2 / GITHUB_TOKEN is not configured in Vercel environment variables.',
       },
     };
   }
@@ -946,7 +946,32 @@ async function handlePublish(body) {
       }),
     });
 
-    // Step 4: Create a unique branch
+    const mode = body.mode === 'pr' ? 'pr' : 'direct';
+
+    if (mode === 'direct') {
+      // Fast-forward base branch (main) directly so Vercel auto-deploys live in ~60 seconds
+      await githubFetch(`/repos/${owner}/${repo}/git/refs/heads/${baseBranch}`, ghToken, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          sha: newCommit.sha,
+          force: false,
+        }),
+      });
+
+      return {
+        status: 200,
+        json: {
+          mode: 'direct',
+          branch: baseBranch,
+          commitSha: newCommit.sha,
+          commitUrl: `https://github.com/${owner}/${repo}/commit/${newCommit.sha}`,
+          slug,
+          filesCommitted: files.map((f) => f.path),
+        },
+      };
+    }
+
+    // PR mode: create a unique branch and open a Pull Request
     let branchName = `article/${slug}`;
     try {
       await githubFetch(`/repos/${owner}/${repo}/git/refs`, ghToken, {
@@ -967,7 +992,6 @@ async function handlePublish(body) {
       });
     }
 
-    // Step 5: Open Pull Request
     const prBody = [
       `## New Article Submission`,
       ``,
@@ -1003,6 +1027,7 @@ async function handlePublish(body) {
     return {
       status: 200,
       json: {
+        mode: 'pr',
         prUrl: pr.html_url,
         prNumber: pr.number,
         branch: branchName,
@@ -1062,7 +1087,7 @@ export default async function handler(req, res) {
       hasGemini: Boolean(process.env.GEMINI_API_KEY),
       hasGroq: Boolean(process.env.GROQ_API_KEY),
       hasHuggingFace: Boolean(process.env.HF_TOKEN),
-      hasGithub: Boolean(process.env.GITHUB_TOKEN),
+      hasGithub: Boolean(process.env.GITHUB_VERCEL2 || process.env.GITHUB_TOKEN),
       repo: process.env.GITHUB_REPO || DEFAULT_GITHUB_REPO,
       authenticated: verifyToken(getBearerToken(req)),
     });
