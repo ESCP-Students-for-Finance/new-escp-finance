@@ -205,12 +205,14 @@ async function tryOpenAiCompatibleParse(endpoint, apiKey, model, prompt, extraHe
 // deterministically from the .docx HTML in 50ms on the client; this endpoint ONLY generates
 // the polished title, lead deck, excerpt, category, slug, and tailored 16:9 cover prompt.
 async function handleEnrich(body) {
+  const cfAccountId = (process.env.CLOUDFLARE_ACCOUNT_ID || '').trim();
+  const cfApiToken = (process.env.CLOUDFLARE_API_TOKEN || '').trim();
   const hfToken = process.env.HF_TOKEN;
   const groqKey = process.env.GROQ_API_KEY;
   const openRouterKey = process.env.OPENROUTER_API_KEY;
   const apiKey = process.env.GEMINI_API_KEY;
 
-  if (!hfToken && !groqKey && !openRouterKey && !apiKey) {
+  if (!cfAccountId && !hfToken && !groqKey && !openRouterKey && !apiKey) {
     return {
       status: 500,
       json: { error: 'No AI provider key configured.' },
@@ -263,6 +265,22 @@ ${sampleText}`;
   });
 
   const errors = [];
+
+  // 0. Cloudflare Workers AI (free 10,000 neurons/day — Llama 3.3 70B FP8 Fast)
+  if (cfAccountId && cfApiToken) {
+    const cfTextModel = process.env.CLOUDFLARE_PARSE_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+    try {
+      const meta = await tryOpenAiCompatibleParse(
+        `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(cfAccountId)}/ai/v1/chat/completions`,
+        cfApiToken,
+        cfTextModel,
+        prompt
+      );
+      return finalize(meta, `cloudflare:${cfTextModel.split('/').pop()}`);
+    } catch (err) {
+      errors.push(`cf: ${String(err.message).slice(0, 120)}`);
+    }
+  }
 
   if (groqKey) {
     const groqModel = process.env.GROQ_PARSE_MODEL || 'llama-3.3-70b-versatile';
@@ -340,15 +358,17 @@ ${sampleText}`;
 
 // --- Action: Parse uploaded document (Open-Source First -> Gemini Backup) ---
 async function handleParse(body) {
+  const cfAccountId = (process.env.CLOUDFLARE_ACCOUNT_ID || '').trim();
+  const cfApiToken = (process.env.CLOUDFLARE_API_TOKEN || '').trim();
   const hfToken = process.env.HF_TOKEN;
   const groqKey = process.env.GROQ_API_KEY;
   const openRouterKey = process.env.OPENROUTER_API_KEY;
   const apiKey = process.env.GEMINI_API_KEY;
 
-  if (!hfToken && !groqKey && !openRouterKey && !apiKey) {
+  if (!cfAccountId && !hfToken && !groqKey && !openRouterKey && !apiKey) {
     return {
       status: 500,
-      json: { error: 'No AI provider key configured (set HF_TOKEN, GROQ_API_KEY, OPENROUTER_API_KEY, or GEMINI_API_KEY).' },
+      json: { error: 'No AI provider key configured (set CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN, HF_TOKEN, GROQ_API_KEY, OPENROUTER_API_KEY, or GEMINI_API_KEY).' },
     };
   }
 
@@ -431,6 +451,22 @@ ${sourceInput}`;
   };
 
   const errors = [];
+
+  // 0. Cloudflare Workers AI (free 10,000 neurons/day — Llama 3.3 70B FP8 Fast)
+  if (cfAccountId && cfApiToken) {
+    const cfTextModel = process.env.CLOUDFLARE_PARSE_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+    try {
+      const parsed = await tryOpenAiCompatibleParse(
+        `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(cfAccountId)}/ai/v1/chat/completions`,
+        cfApiToken,
+        cfTextModel,
+        prompt
+      );
+      return finalizeParsed(parsed, `cloudflare:${cfTextModel.split('/').pop()}`);
+    } catch (err) {
+      errors.push(`cf: ${String(err.message).slice(0, 120)}`);
+    }
+  }
 
   // 1. Optional Groq (ultra-fast open-source Llama 3.3 70B)
   if (groqKey) {
@@ -562,36 +598,6 @@ async function tryGeminiImageModel(apiKey, modelName, prompt) {
   };
 }
 
-async function tryImagenModel(apiKey, modelName, prompt) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:predict?key=${encodeURIComponent(apiKey)}`;
-  const resp = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      instances: [{ prompt }],
-      parameters: {
-        sampleCount: 1,
-        aspectRatio: '16:9',
-      },
-    }),
-  });
-  if (!resp.ok) {
-    const errText = await resp.text().catch(() => '');
-    throw new Error(`${modelName} (${resp.status}): ${errText.slice(0, 200)}`);
-  }
-  const data = await resp.json();
-  const pred = data?.predictions?.[0];
-  if (!pred?.bytesBase64Encoded) {
-    throw new Error(`${modelName} returned no prediction image`);
-  }
-  const mime = pred.mimeType || 'image/png';
-  return {
-    imageDataUrl: `data:${mime};base64,${pred.bytesBase64Encoded}`,
-    mimeType: mime,
-    modelUsed: modelName,
-  };
-}
-
 async function tryHuggingFaceFlux(hfToken, modelName, prompt) {
   const hf = new InferenceClient(hfToken);
   const isSchnell = /schnell/i.test(modelName);
@@ -621,12 +627,66 @@ async function tryHuggingFaceFlux(hfToken, modelName, prompt) {
   };
 }
 
+async function tryCloudflareFlux(accountId, apiToken, modelName, prompt) {
+  const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${modelName}`;
+  const isFlux = /flux/i.test(modelName);
+  const body = isFlux
+    ? { prompt, steps: 4 }
+    : { prompt, width: 1024, height: 576 };
+
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => '');
+    throw new Error(`cf:${modelName} (${resp.status}): ${errText.slice(0, 180)}`);
+  }
+
+  const contentType = resp.headers.get('content-type') || '';
+  if (contentType.includes('application/json')) {
+    const data = await resp.json();
+    const b64 = data?.result?.image || data?.image;
+    if (!b64) {
+      const msg = data?.errors?.[0]?.message || 'missing image field in JSON response';
+      throw new Error(`cf:${modelName}: ${msg}`);
+    }
+    return {
+      imageDataUrl: `data:image/jpeg;base64,${b64}`,
+      mimeType: 'image/jpeg',
+      modelUsed: `cloudflare:${modelName}`,
+    };
+  }
+
+  // Binary PNG/JPEG image response (e.g. SDXL)
+  const buf = Buffer.from(await resp.arrayBuffer());
+  if (buf.length < 1024) {
+    throw new Error(`cf:${modelName} returned invalid image buffer`);
+  }
+  const mime = contentType.startsWith('image/') ? contentType.split(';')[0] : 'image/png';
+  return {
+    imageDataUrl: `data:${mime};base64,${buf.toString('base64')}`,
+    mimeType: mime,
+    modelUsed: `cloudflare:${modelName}`,
+  };
+}
+
 async function handleGenerateCover(body) {
+  const cfAccountId = (process.env.CLOUDFLARE_ACCOUNT_ID || '').trim();
+  const cfApiToken = (process.env.CLOUDFLARE_API_TOKEN || '').trim();
   const apiKey = process.env.GEMINI_API_KEY;
   const hfToken = process.env.HF_TOKEN;
 
-  if (!apiKey && !hfToken) {
-    return { status: 500, json: { error: 'Neither GEMINI_API_KEY nor HF_TOKEN is configured on the server.' } };
+  if (!cfAccountId && !cfApiToken && !apiKey && !hfToken) {
+    return {
+      status: 500,
+      json: { error: 'No image provider configured (set CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN, HF_TOKEN, or GEMINI_API_KEY).' },
+    };
   }
 
   const title = typeof body.title === 'string' ? body.title.trim() : '';
@@ -638,12 +698,24 @@ async function handleGenerateCover(body) {
     customPrompt ||
     `Editorial magazine cover photograph for a financial analysis article about "${title}" (${category}). ${excerpt}. Dramatic architectural or industry-specific visual metaphor, deep midnight navy (#051C2C) tones with refined warm gold (#C5A059) lighting accents, Financial Times and Bloomberg Businessweek visual journalism aesthetic, ultra-crisp high-contrast composition that looks striking in both monochrome grayscale and full color.`;
 
-  const finalPrompt = `${basePrompt} Strictly NO text, NO words, NO letters, NO numbers, NO logos, NO watermarks. 16:9 widescreen aspect ratio.`;
+  const finalPrompt = `${basePrompt} Strictly NO text, NO words, NO letters, NO numbers, NO logos, NO watermarks. 16:9 widescreen composition.`;
 
   const errors = [];
   const attempts = [];
 
-  // 1. Open-source FLUX via Hugging Face Inference (if HF_TOKEN is configured)
+  // 1. Cloudflare Workers AI (FREE 10,000 neurons/day, no credit card — FLUX.1-schnell + SDXL)
+  if (cfAccountId && cfApiToken) {
+    const cfModels = [
+      process.env.CLOUDFLARE_IMAGE_MODEL?.trim(),
+      '@cf/black-forest-labs/flux-1-schnell',
+      '@cf/stabilityai/stable-diffusion-xl-base-1.0',
+    ].filter(Boolean);
+    for (const m of [...new Set(cfModels)]) {
+      attempts.push(() => tryCloudflareFlux(cfAccountId, cfApiToken, m, finalPrompt));
+    }
+  }
+
+  // 2. Open-source FLUX via Hugging Face Inference (if HF_TOKEN has credits/PRO)
   if (hfToken) {
     const customHf = process.env.HF_IMAGE_MODEL ? [process.env.HF_IMAGE_MODEL.trim()] : [];
     const hfModels = [
@@ -654,14 +726,13 @@ async function handleGenerateCover(body) {
     }
   }
 
-  // 2. Latest Gemini native image models (Nano Banana 2: gemini-3.1-flash-image -> gemini-3-pro-image -> fallbacks)
+  // 3. Latest Gemini native image models (requires billing on Google AI Studio)
   if (apiKey) {
     const customImg = process.env.GEMINI_IMAGE_MODEL ? [process.env.GEMINI_IMAGE_MODEL.trim()] : [];
     const geminiImgModels = [...new Set([...customImg, ...DEFAULT_GEMINI_IMAGE_MODELS])];
     for (const m of geminiImgModels) {
       attempts.push(() => tryGeminiImageModel(apiKey, m, finalPrompt));
     }
-    attempts.push(() => tryImagenModel(apiKey, 'imagen-4.0-generate-001', finalPrompt));
   }
 
   for (const attempt of attempts) {
@@ -684,7 +755,7 @@ async function handleGenerateCover(body) {
     status: 502,
     json: {
       error:
-        'AI cover generation could not complete with the current API keys (Gemini image models may require billing, or add a free Hugging Face HF_TOKEN for open-source FLUX.1-schnell). You can also upload a cover image manually below.',
+        'AI cover generation requires a free Cloudflare Workers AI token (CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN — 10,000 free neurons/day for FLUX.1, no credit card) or a billed Gemini/HF account. You can also upload a cover image manually below.',
       details: errors,
     },
   };
@@ -987,6 +1058,7 @@ export default async function handler(req, res) {
   if (action === 'status') {
     res.status(200).json({
       hasPassword: Boolean(process.env.PUBLISHER_PASSWORD),
+      hasCloudflare: Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN),
       hasGemini: Boolean(process.env.GEMINI_API_KEY),
       hasGroq: Boolean(process.env.GROQ_API_KEY),
       hasHuggingFace: Boolean(process.env.HF_TOKEN),

@@ -333,7 +333,11 @@ export default function PublishArticlePage() {
       setFigures(extractedFigs);
 
       // Step C: Generate AI cover image right here with live progress up to 100%
-      if (!demoMode && token && (serverStatus?.hasHuggingFace || serverStatus?.hasGemini !== false)) {
+      if (
+        !demoMode &&
+        token &&
+        (serverStatus?.hasCloudflare || serverStatus?.hasHuggingFace || serverStatus?.hasGemini !== false)
+      ) {
         ceiling = 94;
         setParseProgress(65);
         setParseStatus('Generating 16:9 editorial cover image with FLUX.1…');
@@ -682,24 +686,28 @@ export default function PublishArticlePage() {
                         hint="Set PUBLISHER_PASSWORD in Vercel"
                       />
                       <StatusRow
-                        ok={serverStatus.hasHuggingFace || serverStatus.hasGroq || serverStatus.hasGemini}
+                        ok={serverStatus.hasCloudflare || serverStatus.hasHuggingFace || serverStatus.hasGroq || serverStatus.hasGemini}
                         label={
-                          serverStatus.hasHuggingFace
+                          serverStatus.hasCloudflare
+                            ? 'Open-source AI parser (Llama 3.3 via Cloudflare)'
+                            : serverStatus.hasHuggingFace
                             ? 'Open-source AI parser (Qwen 2.5 / Llama 3.3 via HF)'
                             : serverStatus.hasGroq
                             ? 'Open-source AI parser (Llama 3.3 via Groq)'
                             : 'AI document parser (Gemini)'
                         }
-                        hint="Set HF_TOKEN, GROQ_API_KEY, or GEMINI_API_KEY in Vercel"
+                        hint="Set CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN, HF_TOKEN, or GEMINI_API_KEY"
                       />
                       <StatusRow
-                        ok={serverStatus.hasHuggingFace || serverStatus.hasGemini}
+                        ok={serverStatus.hasCloudflare || serverStatus.hasHuggingFace || serverStatus.hasGemini}
                         label={
-                          serverStatus.hasHuggingFace
+                          serverStatus.hasCloudflare
+                            ? 'Free AI cover generator (Cloudflare FLUX.1-schnell)'
+                            : serverStatus.hasHuggingFace
                             ? 'AI cover generator (Hugging Face FLUX.1)'
                             : 'AI cover generator (Gemini)'
                         }
-                        hint="Set HF_TOKEN (free FLUX) or GEMINI_API_KEY in Vercel"
+                        hint="Set CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN (free 10k neurons/day)"
                       />
                       <StatusRow
                         ok={serverStatus.hasGithub}
