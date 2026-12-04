@@ -98,14 +98,17 @@ export default function PublishArticlePage() {
   const [showPasteBox, setShowPasteBox] = useState(false);
   const [parsing, setParsing] = useState(false);
   const [parseStatus, setParseStatus] = useState('');
+  const [parseProgress, setParseProgress] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
 
   // Step 2: Structured Article + Cover + Figures
   const [article, setArticle] = useState(null);
+  const [parsedByModel, setParsedByModel] = useState('');
   const [coverImageUrl, setCoverImageUrl] = useState('');
   const [coverPrompt, setCoverPrompt] = useState('');
   const [showPromptEditor, setShowPromptEditor] = useState(false);
   const [generatingCover, setGeneratingCover] = useState(false);
+  const [coverProgress, setCoverProgress] = useState(0);
   const [coverNotice, setCoverNotice] = useState('');
   const [coverErrorDetails, setCoverErrorDetails] = useState([]);
   const [figures, setFigures] = useState([]); // [{ figureIndex, filename, alt, dataUrl }]
@@ -203,15 +206,21 @@ export default function PublishArticlePage() {
     if (file) processFile(file);
   };
 
-  // --- Handlers: AI Parse + Auto Cover Generation ---------------------------
+  // --- Handlers: Fast Hybrid Parse + Auto Cover Generation with Live % ------
   const generateCover = async (art, promptOverride = '') => {
     if (demoMode || !token) {
-      setCoverNotice('Connect GEMINI_API_KEY & sign in to generate covers with AI, or upload an image directly below.');
-      return;
+      setCoverNotice('Connect HF_TOKEN or GEMINI_API_KEY & sign in to generate covers with AI, or upload an image directly below.');
+      return false;
     }
     setGeneratingCover(true);
+    setCoverProgress(12);
     setCoverNotice('');
     setCoverErrorDetails([]);
+
+    const tick = setInterval(() => {
+      setCoverProgress((p) => (p < 92 ? p + Math.max(1, Math.round((92 - p) / 5)) : p));
+    }, 350);
+
     try {
       const res = await apiCall(
         {
@@ -223,6 +232,7 @@ export default function PublishArticlePage() {
         },
         token
       );
+      setCoverProgress(96);
       const compressed = await compressImageDataUrl(res.imageDataUrl, {
         maxWidth: 1440,
         quality: 0.86,
@@ -230,11 +240,15 @@ export default function PublishArticlePage() {
       });
       setCoverImageUrl(compressed);
       if (res.promptUsed) setCoverPrompt(res.promptUsed);
+      setCoverProgress(100);
       setCoverNotice(`Generated with ${res.modelUsed}. Hover the card below to test the site's grayscale-to-color effect.`);
+      return true;
     } catch (err) {
       setCoverNotice(err.message || 'AI cover generation failed. You can upload a cover image manually below.');
       if (Array.isArray(err.details)) setCoverErrorDetails(err.details);
+      return false;
     } finally {
+      clearInterval(tick);
       setGeneratingCover(false);
     }
   };
@@ -253,69 +267,83 @@ export default function PublishArticlePage() {
     }
 
     setParsing(true);
-    setParseStatus(
-      demoMode
-        ? 'Structuring document locally...'
-        : 'Reading document, extracting tables, figures & references with AI...'
-    );
+    setParseProgress(15);
+    setParseStatus('15% — Extracting headings, tables, charts & references…');
+
+    // Step A (50ms, 100% lossless): Deterministic local extraction of all blocks from mammoth HTML / text
+    const baseArticle = parseDraftLocally(rawText, extractedFigs, rawHtml);
+    let finalArticle = baseArticle;
+    let modelUsed = 'local-docx-parser';
+
+    // Smooth ticker while waiting for network calls
+    let ceiling = 58;
+    const ticker = setInterval(() => {
+      setParseProgress((p) => (p < ceiling ? p + 2 : p));
+    }, 250);
 
     try {
-      let parsed;
-      let usedFallback = false;
-      if (demoMode || !token) {
-        parsed = parseDraftLocally(rawText, extractedFigs, rawHtml);
-      } else {
+      // Step B (~1-2s): Fast AI metadata polish (title, lead deck, excerpt, category, slug, cover prompt)
+      if (!demoMode && token) {
+        setParseProgress(35);
+        setParseStatus('Polishing headline, excerpt, category & cover prompt with open-source AI…');
         try {
-          const res = await apiCall(
+          const enrichRes = await apiCall(
             {
-              action: 'parse',
-              rawText,
-              rawHtml,
-              fileName: uploadedDoc?.fileName || 'pasted-article.txt',
-              extractedFigures: extractedFigs.map((f) => ({
-                figureIndex: f.figureIndex,
-                filename: f.filename,
-                alt: f.alt,
-              })),
+              action: 'enrich',
+              title: baseArticle.title,
+              sampleText: rawText.slice(0, 4500),
             },
             token
           );
-          parsed = res.article;
+          const meta = enrichRes.meta || {};
+          modelUsed = enrichRes.modelUsed || modelUsed;
+          const updatedBlocks = [...baseArticle.blocks];
+          if (meta.lead && updatedBlocks[0]?.type === 'lead') {
+            updatedBlocks[0] = { ...updatedBlocks[0], text: meta.lead };
+          }
+          finalArticle = {
+            ...baseArticle,
+            title: meta.title || baseArticle.title,
+            excerpt: meta.excerpt || baseArticle.excerpt,
+            category: meta.category || baseArticle.category,
+            slug: meta.slug || baseArticle.slug,
+            coverPrompt: meta.coverPrompt || baseArticle.coverPrompt,
+            blocks: updatedBlocks,
+          };
         } catch (aiErr) {
           if (aiErr.status === 401) throw aiErr;
-          // Automatic graceful fallback if all Gemini text models are temporarily overloaded (503)
-          parsed = parseDraftLocally(rawText, extractedFigs, rawHtml);
-          usedFallback = true;
+          // Non-fatal: deterministic metadata from baseArticle is already clean and usable
         }
       }
 
       // Hydrate extracted figure data URLs onto figure blocks for instant live preview
       const figByIdx = new Map(extractedFigs.map((f) => [f.figureIndex, f]));
-      const hydratedBlocks = (parsed.blocks || []).map((block) => {
+      const hydratedBlocks = (finalArticle.blocks || []).map((block) => {
         if (block.type === 'figure' && block.figureIndex && figByIdx.has(block.figureIndex)) {
           return { ...block, src: figByIdx.get(block.figureIndex).dataUrl };
         }
         return block;
       });
 
-      const finalArticle = { ...parsed, blocks: hydratedBlocks };
+      finalArticle = { ...finalArticle, blocks: hydratedBlocks };
       setArticle(finalArticle);
+      setParsedByModel(modelUsed);
       setCustomCategory(!CATEGORIES.includes(finalArticle.category));
       setCoverPrompt(finalArticle.coverPrompt || '');
       setFigures(extractedFigs);
+
+      // Step C: Generate AI cover image right here with live progress up to 100%
+      if (!demoMode && token && (serverStatus?.hasHuggingFace || serverStatus?.hasGemini !== false)) {
+        ceiling = 94;
+        setParseProgress(65);
+        setParseStatus('Generating 16:9 editorial cover image with FLUX.1…');
+        await generateCover(finalArticle, finalArticle.coverPrompt);
+      }
+
+      setParseProgress(100);
+      setParseStatus('Done! Opening review & preview…');
       setStep(2);
       setViewMode('editor');
-
-      if (usedFallback) {
-        setErrorMsg(
-          'Gemini was temporarily overloaded, so we structured your Word document directly in the browser. Double-check Category and Excerpt below — everything else is ready to publish!'
-        );
-      }
-
-      // Kick off AI cover image generation automatically in the background
-      if (!demoMode && token && (serverStatus?.hasGemini !== false || serverStatus?.hasHuggingFace)) {
-        generateCover(finalArticle, finalArticle.coverPrompt);
-      }
     } catch (err) {
       if (err.status === 401) {
         handleSignOut();
@@ -324,7 +352,9 @@ export default function PublishArticlePage() {
         setErrorMsg(err.message || 'Could not parse the article.');
       }
     } finally {
+      clearInterval(ticker);
       setParsing(false);
+      setParseProgress(0);
       setParseStatus('');
     }
   };
@@ -652,9 +682,15 @@ export default function PublishArticlePage() {
                         hint="Set PUBLISHER_PASSWORD in Vercel"
                       />
                       <StatusRow
-                        ok={serverStatus.hasGemini || serverStatus.hasGroq}
-                        label="AI document parser (Gemini / Groq)"
-                        hint="Set GEMINI_API_KEY or GROQ_API_KEY in Vercel"
+                        ok={serverStatus.hasHuggingFace || serverStatus.hasGroq || serverStatus.hasGemini}
+                        label={
+                          serverStatus.hasHuggingFace
+                            ? 'Open-source AI parser (Qwen 2.5 / Llama 3.3 via HF)'
+                            : serverStatus.hasGroq
+                            ? 'Open-source AI parser (Llama 3.3 via Groq)'
+                            : 'AI document parser (Gemini)'
+                        }
+                        hint="Set HF_TOKEN, GROQ_API_KEY, or GEMINI_API_KEY in Vercel"
                       />
                       <StatusRow
                         ok={serverStatus.hasHuggingFace || serverStatus.hasGemini}
@@ -913,17 +949,33 @@ export default function PublishArticlePage() {
                     </div>
                   )}
 
-                  {/* Submit Step 1 */}
-                  <div className="mt-8 flex items-center justify-between gap-4">
-                    <div role="status" aria-live="polite" className="text-sm text-[#C5A059]">
-                      {parseStatus}
+                  {/* Live Progress Bar & Submit Step 1 */}
+                  {parsing && (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="mt-6 bg-[#042440] border border-[#C5A059]/30 rounded-xl p-4"
+                    >
+                      <div className="flex items-center justify-between text-xs mb-2">
+                        <span className="text-gray-200 font-medium">{parseStatus}</span>
+                        <span className="text-[#C5A059] font-semibold font-mono">{parseProgress}%</span>
+                      </div>
+                      <div className="w-full h-2 rounded-full bg-[#051C2C] overflow-hidden">
+                        <div
+                          className="h-full bg-[#C5A059] transition-all duration-300 ease-out"
+                          style={{ width: `${parseProgress}%` }}
+                        />
+                      </div>
                     </div>
+                  )}
+
+                  <div className="mt-8 flex items-center justify-end gap-4">
                     <button
                       type="submit"
                       disabled={parsing}
                       className="min-h-[50px] px-8 rounded-xl bg-[#C5A059] hover:bg-[#d4b068] disabled:opacity-60 text-[#051C2C] font-semibold text-sm tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                     >
-                      {parsing ? 'Parsing Article…' : 'Parse Article & Generate Cover →'}
+                      {parsing ? `Processing (${parseProgress}%)…` : 'Parse Article & Generate Cover →'}
                     </button>
                   </div>
                 </form>
@@ -943,6 +995,11 @@ export default function PublishArticlePage() {
                       </h2>
                       <p className="text-sm text-gray-400">
                         Check the metadata, customize the AI cover image, and preview how the article will look on the live website.
+                        {parsedByModel && (
+                          <span className="ml-2 inline-block text-[11px] px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[#C5A059] font-mono">
+                            Parsed by {parsedByModel}
+                          </span>
+                        )}
                       </p>
                     </div>
 
@@ -1001,9 +1058,17 @@ export default function PublishArticlePage() {
                           {/* Card Preview matching ArticlesPage.jsx */}
                           <div className="aspect-video mb-4 overflow-hidden rounded-xl bg-[#051C2C] border border-white/10 relative flex items-center justify-center">
                             {generatingCover ? (
-                              <div className="text-center p-6">
-                                <div className="animate-spin rounded-full h-8 w-8 border-2 border-[#C5A059]/30 border-t-[#C5A059] mx-auto mb-3" />
-                                <p className="text-xs text-gray-300">Generating editorial cover with AI…</p>
+                              <div className="text-center p-6 w-full max-w-xs">
+                                <div className="flex items-center justify-between text-xs mb-2">
+                                  <span className="text-gray-300">Generating AI cover…</span>
+                                  <span className="text-[#C5A059] font-mono font-semibold">{coverProgress}%</span>
+                                </div>
+                                <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                                  <div
+                                    className="h-full bg-[#C5A059] transition-all duration-300"
+                                    style={{ width: `${coverProgress}%` }}
+                                  />
+                                </div>
                               </div>
                             ) : coverImageUrl ? (
                               <img
@@ -1024,16 +1089,11 @@ export default function PublishArticlePage() {
                             <div role="status" className="text-xs text-gray-400 mb-4 leading-relaxed">
                               <p>{coverNotice}</p>
                               {coverErrorDetails.length > 0 && (
-                                <details className="mt-2">
-                                  <summary className="cursor-pointer text-[11px] text-gray-500 hover:text-gray-300">
-                                    Provider details
-                                  </summary>
-                                  <ul className="mt-1 space-y-1 font-mono text-[10px] text-gray-500 break-all">
-                                    {coverErrorDetails.map((d, i) => (
-                                      <li key={i}>• {d}</li>
-                                    ))}
-                                  </ul>
-                                </details>
+                                <div className="mt-2 p-2.5 rounded-lg bg-[#051C2C] border border-white/10 font-mono text-[11px] text-amber-300/90 space-y-1 break-all">
+                                  {coverErrorDetails.map((d, i) => (
+                                    <div key={i}>• {d}</div>
+                                  ))}
+                                </div>
                               )}
                             </div>
                           )}
