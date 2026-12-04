@@ -2,7 +2,37 @@
 import crypto from 'crypto';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
-const PARSE_MODEL = 'gemini-2.5-flash';
+const DEFAULT_GEMINI_PARSE_MODELS = [
+  'gemini-3.8-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-3.6-flash',
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+];
+const DEFAULT_GEMINI_IMAGE_MODELS = [
+  'gemini-3.1-flash-image',
+  'gemini-3-pro-image',
+  'gemini-2.5-flash-image',
+];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const isTransientError = (err) => {
+  const status = err?.status;
+  const msg = String(err?.message || err);
+  return (
+    [429, 500, 502, 503, 504].includes(status) ||
+    /503|429|overloaded|high demand|unavailable|try again|timeout|ECONNRESET/i.test(msg)
+  );
+};
+const extractJsonObject = (text) => {
+  const trimmed = String(text || '').trim();
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    const cleaned = trimmed.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+    const match = cleaned.match(/\{[\s\S]*\}/);
+    return JSON.parse(match ? match[0] : cleaned);
+  }
+};
 const DEFAULT_GITHUB_REPO = 'ESCP-Students-for-Finance/new-escp-finance';
 const DEFAULT_BASE_BRANCH = 'main';
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
@@ -123,11 +153,46 @@ const slugify = (input) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 72);
 
-// --- Action: Parse uploaded document via Gemini -----------------------------
+// --- Open-source / OpenAI-compatible JSON parsing (Groq / OpenRouter) -------
+async function tryOpenAiCompatibleParse(endpoint, apiKey, model, prompt, extraHeaders = {}) {
+  const resp = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      ...extraHeaders,
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.2,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: 'Return ONLY a single valid JSON object matching the requested schema.' },
+        { role: 'user', content: prompt },
+      ],
+    }),
+  });
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => '');
+    throw new Error(`${model} (${resp.status}): ${errText.slice(0, 160)}`);
+  }
+  const data = await resp.json();
+  const content = data?.choices?.[0]?.message?.content;
+  if (!content) throw new Error(`${model} returned empty content`);
+  return extractJsonObject(content);
+}
+
+// --- Action: Parse uploaded document (Groq -> OpenRouter -> Latest Gemini) --
 async function handleParse(body) {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return { status: 500, json: { error: 'GEMINI_API_KEY is not configured on the server.' } };
+  const groqKey = process.env.GROQ_API_KEY;
+  const openRouterKey = process.env.OPENROUTER_API_KEY;
+
+  if (!apiKey && !groqKey && !openRouterKey) {
+    return {
+      status: 500,
+      json: { error: 'No AI provider key configured (set GEMINI_API_KEY, GROQ_API_KEY, or OPENROUTER_API_KEY).' },
+    };
   }
 
   const rawText = typeof body.rawText === 'string' ? body.rawText.trim() : '';
@@ -199,34 +264,94 @@ Return ONLY valid JSON matching this exact shape:
 UPLOADED ARTICLE DRAFT:
 ${sourceInput}`;
 
-  try {
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({
-      model: PARSE_MODEL,
-      generationConfig: {
-        responseMimeType: 'application/json',
-        temperature: 0.2,
-      },
-    });
-    const result = await model.generateContent(prompt);
-    const text = result.response.text();
-    const parsed = JSON.parse(text);
-
-    // Sanitize key fields
+  const finalizeParsed = (parsed, modelUsed) => {
     parsed.slug = slugify(parsed.slug || parsed.title || `article-${currentYear}`);
     if (!parsed.date) parsed.date = todayDisplay;
     if (!parsed.publishedAt) parsed.publishedAt = todayIso;
     if (!parsed.series) parsed.series = `Market Momentum | Week ${currentWeek}`;
     if (!Array.isArray(parsed.blocks)) parsed.blocks = [];
+    return { status: 200, json: { article: parsed, modelUsed } };
+  };
 
-    return { status: 200, json: { article: parsed } };
-  } catch (err) {
-    console.error('Article parse error:', err);
-    return {
-      status: 500,
-      json: { error: `Failed to parse article with Gemini: ${err.message || 'Unknown error'}` },
-    };
+  const errors = [];
+
+  // 1. Optional Groq (ultra-fast open-source Llama 3.3 70B)
+  if (groqKey) {
+    const groqModel = process.env.GROQ_PARSE_MODEL || 'llama-3.3-70b-versatile';
+    try {
+      const parsed = await tryOpenAiCompatibleParse(
+        'https://api.groq.com/openai/v1/chat/completions',
+        groqKey,
+        groqModel,
+        prompt
+      );
+      return finalizeParsed(parsed, `groq:${groqModel}`);
+    } catch (err) {
+      errors.push(`groq: ${String(err.message).slice(0, 140)}`);
+    }
   }
+
+  // 2. Latest Gemini models (3.8 Flash -> 3.5 Flash-Lite -> 3.6 Flash -> 2.5 fallbacks)
+  if (apiKey) {
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const customParse = process.env.GEMINI_PARSE_MODEL ? [process.env.GEMINI_PARSE_MODEL.trim()] : [];
+    const geminiModels = [...new Set([...customParse, ...DEFAULT_GEMINI_PARSE_MODELS])];
+
+    for (const modelName of geminiModels) {
+      const model = genAI.getGenerativeModel({
+        model: modelName,
+        generationConfig: {
+          responseMimeType: 'application/json',
+          temperature: 0.2,
+        },
+      });
+
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          const result = await model.generateContent(prompt);
+          const text = result.response.text();
+          const parsed = extractJsonObject(text);
+          return finalizeParsed(parsed, modelName);
+        } catch (err) {
+          const msg = String(err?.message || err);
+          errors.push(`${modelName} (try ${attempt}): ${msg.slice(0, 140)}`);
+          if (!isTransientError(err)) {
+            break;
+          }
+          if (attempt < 2) {
+            await sleep(1000);
+          }
+        }
+      }
+    }
+  }
+
+  // 3. Optional OpenRouter (open-source models fallback)
+  if (openRouterKey) {
+    const orModel = process.env.OPENROUTER_PARSE_MODEL || 'meta-llama/llama-3.3-70b-instruct:free';
+    try {
+      const parsed = await tryOpenAiCompatibleParse(
+        'https://openrouter.ai/api/v1/chat/completions',
+        openRouterKey,
+        orModel,
+        prompt,
+        { 'HTTP-Referer': 'https://www.escpstudentsforfinance.com', 'X-Title': 'ESCP Finance Publisher' }
+      );
+      return finalizeParsed(parsed, `openrouter:${orModel}`);
+    } catch (err) {
+      errors.push(`openrouter: ${String(err.message).slice(0, 140)}`);
+    }
+  }
+
+  console.error('All AI parse models failed:', errors);
+  return {
+    status: 503,
+    json: {
+      error: 'AI parsing models are temporarily unavailable.',
+      transient: true,
+      details: errors,
+    },
+  };
 }
 
 // --- Action: Generate AI Editorial Cover Image ------------------------------
@@ -291,10 +416,41 @@ async function tryImagenModel(apiKey, modelName, prompt) {
   };
 }
 
+async function tryHuggingFaceFlux(hfToken, modelName, prompt) {
+  const url = `https://router.huggingface.co/hf-inference/models/${modelName}`;
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${hfToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      inputs: prompt,
+      parameters: { width: 1344, height: 768 },
+    }),
+  });
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => '');
+    throw new Error(`hf:${modelName} (${resp.status}): ${errText.slice(0, 200)}`);
+  }
+  const mime = resp.headers.get('content-type') || 'image/jpeg';
+  const buf = Buffer.from(await resp.arrayBuffer());
+  if (buf.length < 1024) {
+    throw new Error(`hf:${modelName} returned invalid image buffer`);
+  }
+  return {
+    imageDataUrl: `data:${mime};base64,${buf.toString('base64')}`,
+    mimeType: mime,
+    modelUsed: `hf:${modelName}`,
+  };
+}
+
 async function handleGenerateCover(body) {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return { status: 500, json: { error: 'GEMINI_API_KEY is not configured on the server.' } };
+  const hfToken = process.env.HF_TOKEN;
+
+  if (!apiKey && !hfToken) {
+    return { status: 500, json: { error: 'Neither GEMINI_API_KEY nor HF_TOKEN is configured on the server.' } };
   }
 
   const title = typeof body.title === 'string' ? body.title.trim() : '';
@@ -309,11 +465,23 @@ async function handleGenerateCover(body) {
   const finalPrompt = `${basePrompt} Strictly NO text, NO words, NO letters, NO numbers, NO logos, NO watermarks. 16:9 widescreen aspect ratio.`;
 
   const errors = [];
-  const attempts = [
-    () => tryGeminiImageModel(apiKey, 'gemini-2.5-flash-image', finalPrompt),
-    () => tryImagenModel(apiKey, 'imagen-3.0-generate-002', finalPrompt),
-    () => tryImagenModel(apiKey, 'imagen-4.0-generate-001', finalPrompt),
-  ];
+  const attempts = [];
+
+  // 1. Open-source FLUX via Hugging Face Inference (if HF_TOKEN is configured)
+  if (hfToken) {
+    const hfModel = process.env.HF_IMAGE_MODEL || 'black-forest-labs/FLUX.1-schnell';
+    attempts.push(() => tryHuggingFaceFlux(hfToken, hfModel, finalPrompt));
+  }
+
+  // 2. Latest Gemini native image models (Nano Banana 2: gemini-3.1-flash-image -> gemini-3-pro-image -> fallbacks)
+  if (apiKey) {
+    const customImg = process.env.GEMINI_IMAGE_MODEL ? [process.env.GEMINI_IMAGE_MODEL.trim()] : [];
+    const geminiImgModels = [...new Set([...customImg, ...DEFAULT_GEMINI_IMAGE_MODELS])];
+    for (const m of geminiImgModels) {
+      attempts.push(() => tryGeminiImageModel(apiKey, m, finalPrompt));
+    }
+    attempts.push(() => tryImagenModel(apiKey, 'imagen-4.0-generate-001', finalPrompt));
+  }
 
   for (const attempt of attempts) {
     try {
@@ -335,7 +503,7 @@ async function handleGenerateCover(body) {
     status: 502,
     json: {
       error:
-        'AI image generation is unavailable with the current Gemini API key (image models may require billing enabled in Google AI Studio). You can upload a cover image manually below.',
+        'AI cover generation could not complete with the current API keys (Gemini image models may require billing, or add a free Hugging Face HF_TOKEN for open-source FLUX.1-schnell). You can also upload a cover image manually below.',
       details: errors,
     },
   };
@@ -639,6 +807,8 @@ export default async function handler(req, res) {
     res.status(200).json({
       hasPassword: Boolean(process.env.PUBLISHER_PASSWORD),
       hasGemini: Boolean(process.env.GEMINI_API_KEY),
+      hasGroq: Boolean(process.env.GROQ_API_KEY),
+      hasHuggingFace: Boolean(process.env.HF_TOKEN),
       hasGithub: Boolean(process.env.GITHUB_TOKEN),
       repo: process.env.GITHUB_REPO || DEFAULT_GITHUB_REPO,
       authenticated: verifyToken(getBearerToken(req)),
