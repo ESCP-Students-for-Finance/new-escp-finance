@@ -54,30 +54,43 @@ async function prerender() {
 
     const template = fs.readFileSync(INDEX_HTML, 'utf-8');
 
+    const escapeHtml = (str) =>
+        String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+
     // Helper function to render a set of items
     const renderItems = (items, basePath) => {
         for (const item of items) {
-            const slug = item.slug;
+            const slug = String(item.slug || '').replace(/[^a-z0-9-]/gi, '');
+            if (!slug) continue;
             const itemDir = path.join(DIST_DIR, basePath, slug);
 
             if (!fs.existsSync(itemDir)) {
                 fs.mkdirSync(itemDir, { recursive: true });
             }
 
+            const safeTitle = escapeHtml(item.title);
+            const safeExcerpt = escapeHtml(item.excerpt);
+            const safeImage = /^\/[a-zA-Z0-9/._-]+$/.test(String(item.image || '')) ? item.image : '';
+
             // Replace meta tags in valid HTML
             const ogTags = `
-      <title>${item.title} | ESCP Students for Finance</title>
-      <meta name="description" content="${item.excerpt.replace(/"/g, '&quot;')}" />
+      <title>${safeTitle} | ESCP Students for Finance</title>
+      <meta name="description" content="${safeExcerpt}" />
       <meta property="og:type" content="article" />
       <meta property="og:url" content="${SITE_URL}/${basePath}/${slug}" />
-      <meta property="og:title" content="${item.title.replace(/"/g, '&quot;')}" />
-      <meta property="og:description" content="${item.excerpt.replace(/"/g, '&quot;')}" />
-      <meta property="og:image" content="${SITE_URL}${item.image}" />
+      <meta property="og:title" content="${safeTitle}" />
+      <meta property="og:description" content="${safeExcerpt}" />
+      <meta property="og:image" content="${SITE_URL}${safeImage}" />
       <meta property="twitter:card" content="summary_large_image" />
       <meta property="twitter:url" content="${SITE_URL}/${basePath}/${slug}" />
-      <meta property="twitter:title" content="${item.title.replace(/"/g, '&quot;')}" />
-      <meta property="twitter:description" content="${item.excerpt.replace(/"/g, '&quot;')}" />
-      <meta property="twitter:image" content="${SITE_URL}${item.image}" />
+      <meta property="twitter:title" content="${safeTitle}" />
+      <meta property="twitter:description" content="${safeExcerpt}" />
+      <meta property="twitter:image" content="${SITE_URL}${safeImage}" />
     `;
 
             // Inject into <head>

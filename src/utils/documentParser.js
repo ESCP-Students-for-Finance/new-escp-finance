@@ -98,11 +98,10 @@ export async function extractDocumentFile(file) {
       '\n<p>$1</p>\n'
     );
 
-    // Build a readable plain-text summary for diagnostics
-    const tmp = document.createElement('div');
-    tmp.innerHTML = htmlWithMarkers;
-    const rawText = (tmp.textContent || tmp.innerText || '').trim();
-    const tableCount = tmp.querySelectorAll('table').length;
+    // Parse into an inert document via DOMParser so no scripts or event handlers in uploaded docs can ever execute
+    const parsedDoc = new DOMParser().parseFromString(htmlWithMarkers, 'text/html');
+    const rawText = (parsedDoc.body?.textContent || '').trim();
+    const tableCount = parsedDoc.querySelectorAll('table').length;
     const wordCount = rawText.split(/\s+/).filter(Boolean).length;
 
     return {
