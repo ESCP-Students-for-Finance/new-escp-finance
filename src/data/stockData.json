@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-05T15:39:19.261Z",
+  "lastUpdated": "2026-12-06T15:41:17.330Z",
   "source": "Yahoo Finance",
   "stocks": [
     {
@@ -36,7 +36,7 @@
       "change": "+0.08%",
       "positive": true,
       "type": "forex",
-      "asOf": "2026-12-04T22:29:31.000Z"
+      "asOf": "2026-12-04T22:29:10.000Z"
     },
     {
       "id": "US10Y",
@@ -86,11 +86,11 @@
     {
       "id": "BTC",
       "symbol": "BTC",
-      "value": "$42,376",
-      "change": "-6.70%",
-      "positive": false,
+      "value": "$46,684",
+      "change": "+8.52%",
+      "positive": true,
       "type": "crypto",
-      "asOf": "2026-12-05T15:39:18.000Z"
+      "asOf": "2026-12-06T15:41:12.000Z"
     }
   ]
 }
