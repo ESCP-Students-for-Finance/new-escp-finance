@@ -37,12 +37,20 @@ function loadAllArticles() {
 
 const articles = loadAllArticles();
 
-// Prefer explicit SITE_URL, otherwise use Vercel-provided URL, fallback to local
-const rawSiteUrl = process.env.VITE_SITE_URL
-    || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:4173');
+// Prefer explicit SITE_URL, otherwise Vercel's stable production domain (e.g. new-escp-finance.vercel.app),
+// then deployment URL, then default Vercel URL.
+const normalizeOrigin = (val) => {
+    const trimmed = String(val || '').trim().replace(/\/+$/, '');
+    if (!trimmed) return '';
+    return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+};
 
-// Trim whitespace/newlines and drop trailing slashes
-const SITE_URL = rawSiteUrl.trim().replace(/\/+$/, '');
+const SITE_URL =
+    normalizeOrigin(process.env.VITE_SITE_URL) ||
+    normalizeOrigin(process.env.SITE_URL) ||
+    normalizeOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
+    normalizeOrigin(process.env.VERCEL_URL) ||
+    'https://new-escp-finance.vercel.app';
 
 async function prerender() {
     console.log('Starting prerender...');

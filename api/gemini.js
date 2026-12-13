@@ -6,14 +6,21 @@ const MAX_QUERY_LENGTH = 500;
 // --- Origin allowlist -------------------------------------------------------
 // Browser requests are only accepted from our own site. Configure extra origins
 // via the ALLOWED_ORIGINS env var (comma-separated) if the domain changes.
+const normalizeOrigin = (v) => {
+  const s = String(v || '').trim().replace(/\/+$/, '');
+  if (!s) return null;
+  return /^https?:\/\//i.test(s) ? s : `https://${s}`;
+};
+
 const allowedOrigins = () => {
   const fromEnv = (process.env.ALLOWED_ORIGINS || '')
     .split(',')
-    .map((s) => s.trim())
+    .map(normalizeOrigin)
     .filter(Boolean);
-  const site = process.env.VITE_SITE_URL;
-  const vercel = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null;
-  return [...fromEnv, site, vercel].filter(Boolean);
+  const site = normalizeOrigin(process.env.VITE_SITE_URL || process.env.SITE_URL);
+  const prod = normalizeOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL);
+  const vercel = normalizeOrigin(process.env.VERCEL_URL);
+  return [...fromEnv, site, prod, vercel, 'https://new-escp-finance.vercel.app'].filter(Boolean);
 };
 
 const isAllowedOrigin = (origin) =>

@@ -53,17 +53,24 @@ const ALLOWED_BLOCK_TYPES = new Set([
 ]);
 
 // --- Origin allowlist -------------------------------------------------------
+const normalizeOrigin = (v) => {
+  const s = String(v || '').trim().replace(/\/+$/, '');
+  if (!s) return null;
+  return /^https?:\/\//i.test(s) ? s : `https://${s}`;
+};
+
 const allowedOrigins = () => {
   const fromEnv = (process.env.ALLOWED_ORIGINS || '')
     .split(',')
-    .map((s) => s.trim())
+    .map(normalizeOrigin)
     .filter(Boolean);
-  const site = process.env.VITE_SITE_URL;
-  const vercel = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null;
+  const site = normalizeOrigin(process.env.VITE_SITE_URL || process.env.SITE_URL);
+  const prod = normalizeOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL);
+  const vercel = normalizeOrigin(process.env.VERCEL_URL);
   const local = !process.env.VERCEL
     ? ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4173']
     : [];
-  return [...fromEnv, site, vercel, ...local].filter(Boolean);
+  return [...fromEnv, site, prod, vercel, 'https://new-escp-finance.vercel.app', ...local].filter(Boolean);
 };
 
 const isAllowedOrigin = (origin) =>
@@ -346,7 +353,7 @@ ${sampleText}`;
         openRouterKey,
         orModel,
         prompt,
-        { 'HTTP-Referer': 'https://www.escpstudentsforfinance.com', 'X-Title': 'ESCP Finance Publisher' }
+        { 'HTTP-Referer': `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || 'new-escp-finance.vercel.app'}`, 'X-Title': 'ESCP Finance Publisher' }
       );
       return finalize(meta, `openrouter:${orModel}`);
     } catch (err) {
@@ -535,7 +542,7 @@ ${sourceInput}`;
         openRouterKey,
         orModel,
         prompt,
-        { 'HTTP-Referer': 'https://www.escpstudentsforfinance.com', 'X-Title': 'ESCP Finance Publisher' }
+        { 'HTTP-Referer': `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || 'new-escp-finance.vercel.app'}`, 'X-Title': 'ESCP Finance Publisher' }
       );
       return finalizeParsed(parsed, `openrouter:${orModel}`);
     } catch (err) {
