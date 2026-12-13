@@ -1,6 +1,6 @@
 # ESCP Students for Finance – Turin Campus
 
-This is the code for our society's website, [escpstudentsforfinance.com](https://www.escpstudentsforfinance.com). It has our articles, research, team page, a news page and a small stock ticker that updates every day.
+This is the code for our society's website, [new-escp-finance.vercel.app](https://new-escp-finance.vercel.app). It has our articles, research, team page, a news page and a small stock ticker that updates every day.
 
 It's a React app built with Vite and Tailwind, and it's hosted on Vercel.
 
@@ -37,7 +37,7 @@ The old GitHub Pages setup (`deploy.sh` and `.github/workflows/deploy.yml.disabl
 
 ### Option 1: Using the Article Publisher Portal (`/publish`) — Recommended for the Articles / Marketing Team
 
-Non-technical team members can publish directly at **`/publish`** (e.g. `https://www.escpstudentsforfinance.com/publish`) without touching code or Git:
+Non-technical team members can publish directly at **`/publish`** (e.g. `https://new-escp-finance.vercel.app/publish`) without touching code or Git:
 
 1. Enter the shared team passphrase (`PUBLISHER_PASSWORD`).
 2. Drop the Word document (`.docx`) — headings, paragraphs, tables, embedded charts, author byline, and references are parsed automatically using Gemini.
