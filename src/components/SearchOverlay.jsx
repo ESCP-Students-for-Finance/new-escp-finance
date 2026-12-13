@@ -53,7 +53,7 @@ export default function SearchOverlay({ isOpen, onClose }) {
         pages: [
             { title: "About Us", url: "/about", keywords: ["about", "mission"] },
             { title: "Our Team", url: "/team", keywords: ["team", "members"] },
-            { title: "Our Mission", url: "/mission", keywords: ["mission", "vision"] },
+            { title: "Our Mission", url: "/about", keywords: ["mission", "vision"] },
             { title: "Financial News", url: "/news", keywords: ["news", "updates"] },
             { title: "Contact", url: "/contact", keywords: ["contact", "email"] }
         ],

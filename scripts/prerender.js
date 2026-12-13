@@ -37,8 +37,8 @@ function loadAllArticles() {
 
 const articles = loadAllArticles();
 
-// Prefer explicit SITE_URL, otherwise Vercel's stable production domain (e.g. new-escp-finance.vercel.app),
-// then deployment URL, then default Vercel URL.
+// Prefer explicit SITE_URL, otherwise Vercel's stable production domain (e.g. escpstudentsforfinance.vercel.app),
+// then deployment URL, then default canonical Vercel URL.
 const normalizeOrigin = (val) => {
     const trimmed = String(val || '').trim().replace(/\/+$/, '');
     if (!trimmed) return '';
@@ -50,7 +50,7 @@ const SITE_URL =
     normalizeOrigin(process.env.SITE_URL) ||
     normalizeOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
     normalizeOrigin(process.env.VERCEL_URL) ||
-    'https://new-escp-finance.vercel.app';
+    'https://escpstudentsforfinance.vercel.app';
 
 async function prerender() {
     console.log('Starting prerender...');

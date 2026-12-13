@@ -70,7 +70,15 @@ const allowedOrigins = () => {
   const local = !process.env.VERCEL
     ? ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4173']
     : [];
-  return [...fromEnv, site, prod, vercel, 'https://new-escp-finance.vercel.app', ...local].filter(Boolean);
+  return [
+    ...fromEnv,
+    site,
+    prod,
+    vercel,
+    'https://escpstudentsforfinance.vercel.app',
+    'https://new-escp-finance.vercel.app',
+    ...local,
+  ].filter(Boolean);
 };
 
 const isAllowedOrigin = (origin) =>
@@ -353,7 +361,7 @@ ${sampleText}`;
         openRouterKey,
         orModel,
         prompt,
-        { 'HTTP-Referer': `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || 'new-escp-finance.vercel.app'}`, 'X-Title': 'ESCP Finance Publisher' }
+        { 'HTTP-Referer': `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || 'escpstudentsforfinance.vercel.app'}`, 'X-Title': 'ESCP Finance Publisher' }
       );
       return finalize(meta, `openrouter:${orModel}`);
     } catch (err) {
@@ -542,7 +550,7 @@ ${sourceInput}`;
         openRouterKey,
         orModel,
         prompt,
-        { 'HTTP-Referer': `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || 'new-escp-finance.vercel.app'}`, 'X-Title': 'ESCP Finance Publisher' }
+        { 'HTTP-Referer': `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || 'escpstudentsforfinance.vercel.app'}`, 'X-Title': 'ESCP Finance Publisher' }
       );
       return finalizeParsed(parsed, `openrouter:${orModel}`);
     } catch (err) {
