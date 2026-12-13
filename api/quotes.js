@@ -20,7 +20,7 @@ export const ASSETS = [
 
 const HOSTS = ['https://query1.finance.yahoo.com', 'https://query2.finance.yahoo.com'];
 const HEADERS = {
-    'User-Agent': 'Mozilla/5.0 (compatible; ESF-MarketTicker/1.0; +https://new-escp-finance.vercel.app)',
+    'User-Agent': 'Mozilla/5.0 (compatible; ESF-MarketTicker/1.0; +https://escpstudentsforfinance.vercel.app)',
     Accept: 'application/json',
 };
 
