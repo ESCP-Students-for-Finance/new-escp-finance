@@ -6,7 +6,7 @@ export default function SEO({ title, description, image, url, type = 'website' }
     const fullTitle = title ? `${title} | ESCP Students for Finance` : siteTitle;
     const rawSiteUrl =
         import.meta.env.VITE_SITE_URL ||
-        (typeof window !== 'undefined' ? window.location.origin : 'https://new-escp-finance.vercel.app');
+        (typeof window !== 'undefined' ? window.location.origin : 'https://escpstudentsforfinance.vercel.app');
     const siteUrl = rawSiteUrl.trim().replace(/\/+$/, '');
     const fullUrl = url ? `${siteUrl}${url}` : siteUrl;
     const metaImage = image ? `${siteUrl}${image}` : `${siteUrl}/logo.png`;

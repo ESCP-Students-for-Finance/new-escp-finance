@@ -20,7 +20,14 @@ const allowedOrigins = () => {
   const site = normalizeOrigin(process.env.VITE_SITE_URL || process.env.SITE_URL);
   const prod = normalizeOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL);
   const vercel = normalizeOrigin(process.env.VERCEL_URL);
-  return [...fromEnv, site, prod, vercel, 'https://new-escp-finance.vercel.app'].filter(Boolean);
+  return [
+    ...fromEnv,
+    site,
+    prod,
+    vercel,
+    'https://escpstudentsforfinance.vercel.app',
+    'https://new-escp-finance.vercel.app',
+  ].filter(Boolean);
 };
 
 const isAllowedOrigin = (origin) =>
