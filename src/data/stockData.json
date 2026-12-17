@@ -1,96 +1,96 @@
 {
-  "lastUpdated": "2026-12-16T17:15:33.876Z",
+  "lastUpdated": "2026-12-17T13:08:30.929Z",
   "source": "Yahoo Finance",
   "stocks": [
     {
       "id": "SPX",
       "symbol": "S&P 500",
-      "value": "6,936.48",
-      "change": "+0.62%",
-      "positive": true,
+      "value": "6,974.08",
+      "change": "-0.15%",
+      "positive": false,
       "type": "index",
-      "asOf": "2026-12-16T17:15:28.000Z"
+      "asOf": "2026-12-16T21:36:38.000Z"
     },
     {
       "id": "IXIC",
       "symbol": "NASDAQ",
-      "value": "23,246.56",
-      "change": "+0.61%",
+      "value": "23,448.50",
+      "change": "+1.48%",
       "positive": true,
       "type": "index",
-      "asOf": "2026-12-16T17:15:33.000Z"
+      "asOf": "2026-12-16T22:15:59.000Z"
     },
     {
       "id": "SXXP",
       "symbol": "STOXX 600",
-      "value": "629.03",
-      "change": "-0.89%",
-      "positive": false,
+      "value": "635.66",
+      "change": "+1.05%",
+      "positive": true,
       "type": "index",
-      "asOf": "2026-12-16T17:00:00.000Z"
+      "asOf": "2026-12-17T12:53:15.000Z"
     },
     {
       "id": "EURUSD",
       "symbol": "EUR/USD",
-      "value": "1.0680",
-      "change": "-0.81%",
-      "positive": false,
+      "value": "1.0715",
+      "change": "+0.37%",
+      "positive": true,
       "type": "forex",
-      "asOf": "2026-12-16T17:14:45.000Z"
+      "asOf": "2026-12-17T13:07:43.000Z"
     },
     {
       "id": "US10Y",
       "symbol": "US 10Y",
-      "value": "4.887%",
-      "change": "+0.99%",
+      "value": "4.895%",
+      "change": "+1.16%",
       "positive": true,
       "type": "rate",
-      "asOf": "2026-12-16T17:00:25.000Z"
+      "asOf": "2026-12-16T19:59:55.000Z"
     },
     {
       "id": "JPM",
       "symbol": "JPM",
-      "value": "$289.74",
-      "change": "-0.23%",
-      "positive": false,
+      "value": "$292.01",
+      "change": "+0.55%",
+      "positive": true,
       "type": "stock",
-      "asOf": "2026-12-16T17:15:32.000Z"
+      "asOf": "2026-12-16T21:00:02.000Z"
     },
     {
       "id": "GS",
       "symbol": "GS",
-      "value": "$781.49",
-      "change": "+1.00%",
+      "value": "$792.94",
+      "change": "+2.48%",
       "positive": true,
       "type": "stock",
-      "asOf": "2026-12-16T17:15:20.000Z"
+      "asOf": "2026-12-16T21:00:02.000Z"
     },
     {
       "id": "BLK",
       "symbol": "BLK",
-      "value": "$1,070.06",
-      "change": "+0.84%",
+      "value": "$1,082.60",
+      "change": "+2.02%",
       "positive": true,
       "type": "stock",
-      "asOf": "2026-12-16T17:15:32.000Z"
+      "asOf": "2026-12-16T21:00:02.000Z"
     },
     {
       "id": "MC",
       "symbol": "LVMH",
-      "value": "€357.70",
-      "change": "-3.43%",
-      "positive": false,
+      "value": "€360.60",
+      "change": "+0.81%",
+      "positive": true,
       "type": "stock",
-      "asOf": "2026-12-16T16:39:08.000Z"
+      "asOf": "2026-12-17T12:53:11.000Z"
     },
     {
       "id": "BTC",
       "symbol": "BTC",
-      "value": "$42,860",
-      "change": "-3.12%",
-      "positive": false,
+      "value": "$45,492",
+      "change": "+3.43%",
+      "positive": true,
       "type": "crypto",
-      "asOf": "2026-12-16T17:15:30.000Z"
+      "asOf": "2026-12-17T13:08:26.000Z"
     }
   ]
 }
