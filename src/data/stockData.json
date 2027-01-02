@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2027-01-01T14:58:48.620Z",
+  "lastUpdated": "2027-01-02T13:45:44.982Z",
   "source": "Yahoo Finance",
   "stocks": [
     {
@@ -32,11 +32,11 @@
     {
       "id": "EURUSD",
       "symbol": "EUR/USD",
-      "value": "1.0552",
-      "change": "+0.11%",
+      "value": "1.0544",
+      "change": "+0.04%",
       "positive": true,
       "type": "forex",
-      "asOf": "2027-01-01T04:29:45.000Z"
+      "asOf": "2027-01-01T22:29:43.000Z"
     },
     {
       "id": "US10Y",
@@ -86,11 +86,11 @@
     {
       "id": "BTC",
       "symbol": "BTC",
-      "value": "$48,863",
-      "change": "-0.93%",
+      "value": "$47,036",
+      "change": "-0.64%",
       "positive": false,
       "type": "crypto",
-      "asOf": "2027-01-01T14:58:43.000Z"
+      "asOf": "2027-01-02T13:45:38.000Z"
     }
   ]
 }
